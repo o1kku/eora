@@ -1,0 +1,104 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+.nyc_output/
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+.vercel/
+
+# production
+/build
+dist/
+*.tsbuildinfo
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# --- Salaisuudet ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# --- Node ---
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.npm/
+
+# --- Prisma (backend) ---
+# generated client, if not versioned:
+# prisma/generated/
+*.db
+*.db-journal
+
+# --- Python ---
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# --- Docker ---
+# usually compose & Dockerfiles ARE versioned; exclude runtime stuff:
+docker-compose.override.yml
+
+# --- Backups & dumps ---
+*.sql
+*.sql.gz
+backups/
+*.dump
+
+# --- Caddy runtime (if running as host) ---
+caddy_data/
+caddy_config/
+
+# --- Logfiles ---
+*.log
+logs/
+
+# --- Editors & OS ---
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
