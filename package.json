@@ -9,8 +9,9 @@
     "lint": "eslint",
     "prepare": "husky",
     "typecheck": "next typegen && tsc --noEmit",
-    "check": "npm run lint && npm run typecheck && npm run build",
-    "worktree": "sh scripts/worktree.sh"
+    "check": "npm run lint && npm run typecheck && npm run test:hooks && npm run build",
+    "worktree": "sh scripts/worktree.sh",
+    "test:hooks": "node scripts/test-hooks.mjs"
   },
   "dependencies": {
     "next": "16.3.0",
