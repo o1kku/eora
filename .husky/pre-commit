@@ -1,2 +1,16 @@
+# main is production: never commit to it directly. In a rebase HEAD is
+# detached, so take the branch being rebased from git's rebase state.
+branch=$(git symbolic-ref --short -q HEAD || true)
+if [ -z "$branch" ]; then
+  gitdir=$(git rev-parse --git-dir)
+  for f in "$gitdir/rebase-merge/head-name" "$gitdir/rebase-apply/head-name"; do
+    if [ -f "$f" ]; then branch=$(sed 's#^refs/heads/##' "$f"); fi
+  done
+fi
+if [ "$branch" = main ]; then
+  echo "pre-commit: committing to main is blocked. Work on a branch: git switch -c <name>" >&2
+  exit 1
+fi
+
 gitleaks git --staged --redact --verbose
-npm run lint
+npm run check
