@@ -8,8 +8,8 @@ export default async function Projects() {
   const projects = await getAll("projects");
   return (
     <main>
-      <h1>Projects</h1>
-      {projects.length ? <EntryList entries={projects} /> : <p>Nothing yet.</p>}
+      <h1 className="mb-10 text-3xl font-semibold tracking-tight">Projects</h1>
+      {projects.length ? <EntryList entries={projects} /> : <p className="text-muted">Nothing yet.</p>}
     </main>
   );
 }
