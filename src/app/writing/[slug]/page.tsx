@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { formatDate } from "@/components/entry-list";
 import { get, getAll } from "@/lib/content";
 
 export const dynamicParams = false;
@@ -21,10 +22,12 @@ export default async function Post(props: PageProps<"/writing/[slug]">) {
   const { meta, Content } = post;
 
   return (
-    <article>
-      <h1>{meta.title}</h1>
-      <time dateTime={meta.date}>{meta.date}</time>
-      <Content />
-    </article>
+    <main>
+      <article>
+        <h1>{meta.title}</h1>
+        <time dateTime={meta.date}>{formatDate(meta.date)}</time>
+        <Content />
+      </article>
+    </main>
   );
 }
