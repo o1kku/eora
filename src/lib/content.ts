@@ -1,0 +1,63 @@
+import { readdir } from "node:fs/promises";
+import path from "node:path";
+import type { MDXContent } from "mdx/types";
+
+export type Kind = "writing" | "projects";
+
+export type Meta = {
+  title: string;
+  /** ISO date, YYYY-MM-DD. */
+  date: string;
+  summary: string;
+  /** Drafts render in `next dev` and are left out of production builds. */
+  draft?: boolean;
+};
+
+export type Entry = {
+  kind: Kind;
+  slug: string;
+  meta: Meta;
+  Content: MDXContent;
+};
+
+const CONTENT_DIR = path.join(process.cwd(), "src", "content");
+const showDrafts = process.env.NODE_ENV === "development";
+
+async function slugsOf(kind: Kind): Promise<string[]> {
+  const files = await readdir(path.join(CONTENT_DIR, kind));
+  return files.filter((f) => f.endsWith(".mdx")).map((f) => f.slice(0, -4));
+}
+
+function parseMeta(raw: unknown, file: string): Meta {
+  const fail = (why: string): never => {
+    throw new Error(`${file}: ${why}. Each file must start with \`export const meta = { title, date, summary }\`.`);
+  };
+  if (typeof raw !== "object" || raw === null) fail("missing `meta` export");
+  const m = raw as Record<string, unknown>;
+  if (typeof m.title !== "string" || !m.title) fail("`meta.title` must be a non-empty string");
+  if (typeof m.summary !== "string") fail("`meta.summary` must be a string");
+  if (typeof m.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(m.date) || isNaN(Date.parse(m.date)))
+    fail("`meta.date` must be a YYYY-MM-DD date");
+  if (m.draft !== undefined && typeof m.draft !== "boolean") fail("`meta.draft` must be a boolean");
+  return m as Meta;
+}
+
+async function load(kind: Kind, slug: string): Promise<Entry> {
+  const mod = await import(`@/content/${kind}/${slug}.mdx`);
+  return { kind, slug, meta: parseMeta(mod.meta, `src/content/${kind}/${slug}.mdx`), Content: mod.default };
+}
+
+/** All published entries of a kind, newest first. */
+export async function getAll(kind: Kind): Promise<Entry[]> {
+  const entries = await Promise.all((await slugsOf(kind)).map((slug) => load(kind, slug)));
+  return entries
+    .filter((e) => showDrafts || !e.meta.draft)
+    .sort((a, b) => b.meta.date.localeCompare(a.meta.date));
+}
+
+/** One published entry, or undefined if there is none with that slug. */
+export async function get(kind: Kind, slug: string): Promise<Entry | undefined> {
+  if (!(await slugsOf(kind)).includes(slug)) return undefined;
+  const entry = await load(kind, slug);
+  return showDrafts || !entry.meta.draft ? entry : undefined;
+}
