@@ -11,9 +11,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Git workflow
 
 - `main` is production: Cloudflare deploys it. Work only on feature branches or worktrees; never commit or push to `main` (the Husky pre-commit hook blocks commits there).
-- In a new worktree, run `npm ci` before anything else: it installs dependencies and the Husky hooks. Until then, commits there run no hooks.
+- Create worktrees only with `npm run worktree <branch>`: it runs `npm ci` there, which installs the Husky hooks. A raw `git worktree add` leaves a worktree whose commits run no hooks.
 - Commit automatically when a step is finished and verified: `npm run check` (lint, types, build, tests) and the pre-commit hook pass. Never commit half-finished work.
 - Small, ordered commits, one logical change each; the message explains why.
-- Ask before `git push`, `gh pr create`, `git rebase`. Never force push, `git reset --hard`, `gh pr merge`, or use `--no-verify`. Merging is the owner's.
+- Ask before `git push`, `gh pr create`, `git rebase`, and before moving any ref with `git update-ref` (even locally). Never force push, `git reset --hard`, `gh pr merge`, or use `--no-verify`. Merging is the owner's.
 - Run `npm run check` before claiming anything is done; the hook and CI run the same command.
 - After pushing a branch, open its Cloudflare preview URL, check the change there, and put the URL in the PR as evidence.

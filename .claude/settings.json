@@ -7,8 +7,9 @@
       "Bash(git add *)",
       "Bash(git commit *)",
       "Bash(git switch *)",
-      "Bash(git worktree *)",
       "Bash(git stash *)",
+      "Bash(git worktree list *)",
+      "Bash(npm run worktree *)",
       "Bash(npm run check)",
       "Bash(npm run lint)",
       "Bash(npm run typecheck)",
@@ -18,9 +19,11 @@
       "Bash(git push *)",
       "Bash(gh pr create *)",
       "Bash(git rebase *)",
-      "Bash(git stash drop)",
-      "Bash(git stash clear)",
-      "Bash(git worktree remove)"
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(git worktree add *)",
+      "Bash(git worktree remove*)",
+      "Bash(git update-ref *)"
     ],
     "deny": [
       "Bash(git push --force*)",
