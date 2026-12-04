@@ -1,0 +1,2 @@
+# Args: previous HEAD, new HEAD, 1 for a branch checkout.
+if [ "$3" = 1 ]; then sh scripts/warn-settings-change.sh "$1" "$2"; fi
