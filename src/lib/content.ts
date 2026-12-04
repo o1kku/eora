@@ -24,8 +24,18 @@ const CONTENT_DIR = path.join(process.cwd(), "src", "content");
 const showDrafts = process.env.NODE_ENV === "development";
 
 async function slugsOf(kind: Kind): Promise<string[]> {
-  const files = await readdir(path.join(CONTENT_DIR, kind));
+  // A kind with no posts yet has no folder (git can't store an empty one).
+  const files = await readdir(path.join(CONTENT_DIR, kind)).catch((e: NodeJS.ErrnoException) => {
+    if (e.code === "ENOENT") return [];
+    throw e;
+  });
   return files.filter((f) => f.endsWith(".mdx")).map((f) => f.slice(0, -4));
+}
+
+/** A real calendar date in YYYY-MM-DD form. Date.parse alone accepts 2026-02-30 as March 2. */
+function isIsoDate(s: string): boolean {
+  const t = Date.parse(s);
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(t) && new Date(t).toISOString().slice(0, 10) === s;
 }
 
 function parseMeta(raw: unknown, file: string): Meta {
@@ -36,8 +46,7 @@ function parseMeta(raw: unknown, file: string): Meta {
   const m = raw as Record<string, unknown>;
   if (typeof m.title !== "string" || !m.title) fail("`meta.title` must be a non-empty string");
   if (typeof m.summary !== "string") fail("`meta.summary` must be a string");
-  if (typeof m.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(m.date) || isNaN(Date.parse(m.date)))
-    fail("`meta.date` must be a YYYY-MM-DD date");
+  if (typeof m.date !== "string" || !isIsoDate(m.date)) fail("`meta.date` must be a real date in YYYY-MM-DD form");
   if (m.draft !== undefined && typeof m.draft !== "boolean") fail("`meta.draft` must be a boolean");
   return m as Meta;
 }
