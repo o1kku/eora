@@ -2,6 +2,8 @@ import { formatDate } from "@/components/entry-list";
 import { get, getAll } from "@/lib/content";
 import { shareImage } from "@/lib/share-image";
 
+export const dynamic = "force-static";
+
 export { contentType, size } from "@/lib/share-image";
 
 export const dynamicParams = false;
