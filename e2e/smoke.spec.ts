@@ -31,9 +31,18 @@ test("a post is reachable from the writing list and the nav", async ({ page }) =
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hello");
 });
 
-test("an unknown post is a 404", async ({ page }) => {
-  const res = await page.goto("/writing/does-not-exist");
-  expect(res?.status()).toBe(404);
+for (const path of ["/writing/does-not-exist", "/does-not-exist"]) {
+  test(`${path} is the site's 404 page`, async ({ page }) => {
+    const res = await page.goto(path);
+    expect(res?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("404");
+    await expect(page.getByRole("navigation").getByRole("link", { name: "Writing" })).toBeVisible();
+  });
+}
+
+test("a trailing slash redirects to the canonical URL", async ({ page }) => {
+  await page.goto("/writing/");
+  await expect(page).toHaveURL("/writing");
 });
 
 test("the RSS feed lists posts and is linked from the head", async ({ page, request }) => {
