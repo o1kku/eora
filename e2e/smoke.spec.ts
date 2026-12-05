@@ -48,3 +48,13 @@ test("the RSS feed lists posts and is linked from the head", async ({ page, requ
     "https://eora.fi/feed.xml",
   );
 });
+
+test("robots.txt points crawlers at a sitemap that lists posts", async ({ request }) => {
+  const robots = await request.get("/robots.txt");
+  expect(robots.status()).toBe(200);
+  expect(await robots.text()).toContain("Sitemap: https://eora.fi/sitemap.xml");
+
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  expect(await sitemap.text()).toContain("<loc>https://eora.fi/writing/hello</loc>");
+});
