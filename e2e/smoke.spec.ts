@@ -35,3 +35,16 @@ test("an unknown post is a 404", async ({ page }) => {
   const res = await page.goto("/writing/does-not-exist");
   expect(res?.status()).toBe(404);
 });
+
+test("the RSS feed lists posts and is linked from the head", async ({ page, request }) => {
+  const res = await request.get("/feed.xml");
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("application/rss+xml");
+  expect(await res.text()).toContain("<link>https://eora.fi/writing/hello</link>");
+
+  await page.goto("/");
+  await expect(page.locator('head link[rel="alternate"][type="application/rss+xml"]')).toHaveAttribute(
+    "href",
+    "https://eora.fi/feed.xml",
+  );
+});
