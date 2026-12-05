@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatDate } from "@/components/entry-list";
 import { get, getAll } from "@/lib/content";
+import { site } from "@/lib/site";
 
 export const dynamicParams = false;
 
@@ -12,7 +13,16 @@ export async function generateStaticParams() {
 export async function generateMetadata(props: PageProps<"/writing/[slug]">): Promise<Metadata> {
   const { slug } = await props.params;
   const post = await get("writing", slug);
-  return post ? { title: post.meta.title, description: post.meta.summary } : {};
+  if (!post) return {};
+  const { title, summary, date } = post.meta;
+  const url = `/writing/${slug}`;
+  // Next merges metadata shallowly: openGraph and alternates here replace the layout's, so restate what posts keep.
+  return {
+    title,
+    description: summary,
+    alternates: { canonical: url, types: { "application/rss+xml": [{ url: "/feed.xml", title: site.name }] } },
+    openGraph: { type: "article", siteName: site.name, title, description: summary, url, publishedTime: date },
+  };
 }
 
 export default async function Post(props: PageProps<"/writing/[slug]">) {

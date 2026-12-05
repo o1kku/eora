@@ -58,3 +58,17 @@ test("robots.txt points crawlers at a sitemap that lists posts", async ({ reques
   expect(sitemap.status()).toBe(200);
   expect(await sitemap.text()).toContain("<loc>https://eora.fi/writing/hello</loc>");
 });
+
+test("a post shares as an article with its own preview image", async ({ page, request }) => {
+  await page.goto("/writing/hello");
+  const og = (property: string) => page.locator(`head meta[property="${property}"]`);
+  await expect(og("og:title")).toHaveAttribute("content", "Hello");
+  await expect(og("og:type")).toHaveAttribute("content", "article");
+
+  // og:image is absolute on eora.fi; fetch the same path from the server under test.
+  const image = new URL((await og("og:image").getAttribute("content"))!);
+  expect(image.pathname).toContain("/writing/hello/"); // the post's card, not the site-wide one
+  const res = await request.get(image.pathname + image.search);
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toBe("image/png");
+});
