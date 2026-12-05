@@ -24,9 +24,15 @@ export default async function Post(props: PageProps<"/writing/[slug]">) {
   return (
     <main>
       <article>
-        <h1>{meta.title}</h1>
-        <time dateTime={meta.date}>{formatDate(meta.date)}</time>
-        <Content />
+        <header className="mb-10">
+          <h1 className="text-3xl font-semibold tracking-tight">{meta.title}</h1>
+          <time dateTime={meta.date} className="mt-2 block text-sm text-muted tabular-nums">
+            {formatDate(meta.date)}
+          </time>
+        </header>
+        <div className="prose prose-stone max-w-none dark:prose-invert prose-a:text-accent prose-code:before:content-none prose-code:after:content-none">
+          <Content />
+        </div>
       </article>
     </main>
   );
