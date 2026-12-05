@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "eora",
+  "compatibility_date": "2026-12-05",
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page"
+  },
+  "preview_urls": true
+}

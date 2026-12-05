@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "wrangler dev",
     "lint": "eslint",
     "prepare": "husky",
     "typecheck": "next typegen && tsc --noEmit",
@@ -34,7 +34,8 @@
     "eslint-config-next": "16.5.0",
     "husky": "^9.1.7",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "4.171.0"
   },
   "overrides": {
     "postcss-selector-parser": "^6.1.5"
