@@ -33,7 +33,7 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 The site is a static export (`out/`) served by Cloudflare Workers as static assets, with no Worker script. `wrangler.jsonc` configures the Worker, and `public/_headers` sets the content types that the export drops.
 
-To preview the production build locally, run `npm run build`, then `npx wrangler dev`. The e2e tests use the same server.
+To preview the production build locally, run `npm run build`, then `npm start`, which runs `wrangler dev`. The e2e tests use the same server.
 
 Workers Builds deploys from GitHub. To set it up, in the Cloudflare dashboard:
 
