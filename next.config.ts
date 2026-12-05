@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 import createMDX from "@next/mdx";
 
-const nextConfig: NextConfig = {};
+const nextConfig: NextConfig = { output: "export" };
 
 const withMDX = createMDX({});
 
