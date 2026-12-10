@@ -66,6 +66,12 @@ The visitor's browser keeps the hashes of the codes they used. To revoke a code,
 
 The codes with an `e2e:` note are for the tests, and anyone can read their plaintext in `e2e/access.spec.ts`. Never let one unlock a real locked entry.
 
+## Issues
+
+Every issue starts from one of four forms: Feature, Bug, Critical fix or Content. Each form sets its own label and title prefix.
+
+Cut the work branch from `dev` with the prefix that fits: `feature/` for Feature, `fix/` for Bug and Critical fix, `content/` for Content. The PR into `dev` says "Closes #<n>". A critical fix also gets a release PR from `dev` into `main` straight away.
+
 ## Deploy
 
 The site is a static export (`out/`) served by Cloudflare Workers as static assets, with no Worker script. `wrangler.jsonc` configures the Worker, and `public/_headers` sets the content types that the export drops.

@@ -1,0 +1,28 @@
+name: Feature
+description: Something new the site should do.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Work goes on a `feature/` branch cut from `dev`, with a PR into `dev`. The PR says "Closes #<n>".
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should you or a visitor be able to do?
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Pages or files involved, ideas.
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: How you will know it works.
+    validations:
+      required: true
