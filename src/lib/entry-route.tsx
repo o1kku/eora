@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatDate } from "@/components/entry-list";
-import { get, getAll, type Kind } from "@/lib/content";
+import { checkCodes, get, getAll, type Kind } from "@/lib/content";
 import { shareImage } from "@/lib/share-image";
 import { site } from "@/lib/site";
 
@@ -14,6 +14,7 @@ type Props = { params: Promise<{ slug: string }> };
  */
 export function entryRoute(kind: Kind) {
   async function generateStaticParams() {
+    await checkCodes(); // runs on every build, so a bad code fails it
     return (await getAll(kind)).map((e) => ({ slug: e.slug }));
   }
 

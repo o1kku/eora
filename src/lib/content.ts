@@ -1,6 +1,7 @@
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import type { MDXContent } from "mdx/types";
+import { codes, type Code } from "@/content/access";
 
 export type Kind = "writing" | "projects";
 
@@ -78,4 +79,21 @@ export async function get(kind: Kind, slug: string): Promise<Entry | undefined> 
   if (!(await slugsOf(kind)).includes(slug)) return undefined;
   const entry = await load(kind, slug);
   return showDrafts || !entry.meta.draft ? entry : undefined;
+}
+
+/** Fails the build if a code in src/content/access.ts is malformed or grants an entry with no file. */
+export async function checkCodes(): Promise<void> {
+  const errors: string[] = [];
+  const list: readonly Code[] = codes;
+  for (const { hash, note, grants, expires } of list) {
+    const fail = (why: string) => errors.push(`src/content/access.ts, code "${note}": ${why}`);
+    if (!/^[0-9a-f]{64}$/.test(hash)) fail("`hash` must be the SHA-256 of the code in lowercase hex");
+    if (expires !== undefined && !isIsoDate(expires)) fail("`expires` must be a real date in YYYY-MM-DD form");
+    for (const [kind, granted] of Object.entries(grants)) {
+      if (granted === "all") continue;
+      const slugs = await slugsOf(kind as Kind);
+      for (const slug of granted) if (!slugs.includes(slug)) fail(`grants src/content/${kind}/${slug}.mdx, which does not exist`);
+    }
+  }
+  if (errors.length) throw new Error(errors.join("\n"));
 }
