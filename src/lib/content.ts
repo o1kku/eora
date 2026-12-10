@@ -25,8 +25,8 @@ export type Entry = {
   Content: MDXContent;
 };
 
-/** Projects are locked unless their meta says otherwise; posts are public unless it does. */
-const lockedByDefault: Record<Kind, boolean> = { writing: false, projects: true };
+/** Every kind is locked unless the entry's `meta.locked` says otherwise. */
+const lockedByDefault: Record<Kind, boolean> = { writing: true, projects: true };
 
 const CONTENT_DIR = path.join(process.cwd(), "src", "content");
 const showDrafts = process.env.NODE_ENV === "development";
