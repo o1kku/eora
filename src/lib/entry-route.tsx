@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { AccessGate } from "@/components/access-gate";
 import { formatDate } from "@/components/entry-list";
 import { checkCodes, get, getAll, type Kind } from "@/lib/content";
 import { shareImage } from "@/lib/share-image";
@@ -36,7 +37,7 @@ export function entryRoute(kind: Kind) {
   async function Page({ params }: Props) {
     const entry = await get(kind, (await params).slug);
     if (!entry) notFound();
-    const { meta, Content } = entry;
+    const { slug, meta, locked, Content } = entry;
 
     return (
       <main>
@@ -48,7 +49,13 @@ export function entryRoute(kind: Kind) {
             </time>
           </header>
           <div className="prose prose-stone max-w-none dark:prose-invert prose-a:text-accent prose-code:before:content-none prose-code:after:content-none">
-            <Content />
+            {locked ? (
+              <AccessGate kind={kind} slug={slug}>
+                <Content />
+              </AccessGate>
+            ) : (
+              <Content />
+            )}
           </div>
         </article>
       </main>
