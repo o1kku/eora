@@ -46,21 +46,21 @@ export const meta = {
 
 To add a code:
 
-1. Generate a random code and its SHA-256:
+1. On a work branch, run `npm run code:new` with a note and what the code grants:
 
    ```bash
-   node -e 'const c = require("crypto").randomBytes(12).toString("base64url"); console.log(c, require("crypto").createHash("sha256").update(c).digest("hex"))'
+   npm run code:new -- --note "shared 2026-12" --projects all --expires 2027-03-31
    ```
 
-2. Add the hash to `codes` in `src/content/access.ts`, with a note and what the code grants. Never commit the code itself. Keep the note neutral: never name a company or a person.
+   `--projects` and `--writing` each take `all` or slugs separated by commas, such as `--projects p1,p2 --writing p3`. Give at least one of them. `--expires` is optional and is the last day, in UTC, that the code works. Keep the note neutral: never name a company or a person.
 
-   ```ts
-   { hash: "<sha-256>", note: "shared 2026-12", grants: { projects: "all" }, expires: "2027-03-31" },
-   ```
+   The script checks that each slug has a file and the date is real, adds the code's SHA-256 to `codes` in `src/content/access.ts`, and prints the code once, as a link. The link opens the granted entry, the granted kind's list, or the home page. The code itself never enters the repo, so keep your own note, outside the repo, of who got it.
 
-   `grants` takes `"all"` or a list of slugs for each kind, for example `{ projects: ["p1", "p2"], writing: ["p3"] }`. `expires` is optional and is the last day, in UTC, that the code works. The build fails if a grant names a slug that has no file.
+2. Commit the change to `access.ts`, open a PR into `dev` and release it. The code works once the release deploys.
 
-3. Deploy, then share a link to any page with the code, such as `https://eora.fi/projects?code=<code>`.
+3. Share the printed link, such as `https://eora.fi/projects?code=<code>`. A link to any page with `?code=<code>` works too.
+
+To change a code's note, grants or last day, edit its entry in `codes`. The build fails if a grant names a slug that has no file.
 
 The visitor's browser keeps the hashes of the codes they used. To revoke a code, delete it from `codes`. It stops working at the next deploy.
 

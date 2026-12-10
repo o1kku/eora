@@ -9,9 +9,11 @@
     "lint": "eslint",
     "prepare": "husky",
     "typecheck": "next typegen && tsc --noEmit",
-    "check": "npm run lint && npm run typecheck && npm run test:hooks && npm run build && npm run test:e2e",
+    "check": "npm run lint && npm run typecheck && npm run test:hooks && npm run test:code-new && npm run build && npm run test:e2e",
     "worktree": "sh scripts/worktree.sh",
+    "code:new": "node scripts/code-new.mjs",
     "test:hooks": "node scripts/test-hooks.mjs",
+    "test:code-new": "node scripts/test-code-new.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {
