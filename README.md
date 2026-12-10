@@ -33,14 +33,14 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 A code unlocks the body of locked entries for anyone who opens a link with it. Codes are a convenience, not security: the locked text is in this public repo and in each page's source. Lists, the feed and the sitemap show every entry, and each entry page always shows its title and date.
 
-Projects are locked by default, and posts are public. To lock a post, or to unlock a project, set `locked` in the entry's `meta`:
+Posts and projects are locked by default. To make an entry public, set `locked: false` in its `meta`:
 
 ```js
 export const meta = {
   title: "A post",
   date: "2026-12-10",
   summary: "One line.",
-  locked: true,
+  locked: false,
 };
 ```
 
