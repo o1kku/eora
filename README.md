@@ -70,7 +70,7 @@ The codes with an `e2e:` note are for the tests, and anyone can read their plain
 
 Every issue starts from one of four forms: Feature, Bug, Critical fix or Content. Each form sets its own label and title prefix.
 
-Cut the work branch from `dev` with the prefix that fits: `feature/` for Feature and Content, `fix/` for Bug and Critical fix. The PR into `dev` says "Closes #<n>". A critical fix also gets a release PR from `dev` into `main` straight away.
+Cut the work branch from `dev` with the prefix that fits: `feature/` for Feature, `fix/` for Bug and Critical fix, `content/` for Content. The PR into `dev` says "Closes #<n>". A critical fix also gets a release PR from `dev` into `main` straight away.
 
 ## Deploy
 

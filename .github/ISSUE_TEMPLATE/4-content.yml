@@ -3,6 +3,10 @@ description: A post or project to add, edit or remove.
 title: "content: "
 labels: ["content"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Work goes on a `content/` branch cut from `dev`, with a PR into `dev`. The PR says "Closes #<n>".
   - type: dropdown
     id: kind
     attributes:
