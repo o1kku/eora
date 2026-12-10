@@ -38,9 +38,11 @@ To preview the production build locally, run `npm run build`, then `npm start`, 
 Workers Builds deploys from GitHub. To set it up, in the Cloudflare dashboard:
 
 1. Create a Worker from the GitHub repository. Set **Build command** to `npm run build` and keep **Deploy command** as `npx wrangler deploy`.
-2. In **Settings** > **Build** > **Branch control**, select **Enable Preview Builds**. Set **Preview command** to `npx wrangler preview`. Each push to a non-production branch then gets a preview URL.
+2. In **Settings** > **Build** > **Branch control**, select **Enable Preview Builds**. Set **Preview command** to `npx wrangler preview`. Each push to a non-production branch then gets a preview URL, and each branch keeps a stable alias URL. The alias URL of `dev` is staging.
 3. Add the custom domain `eora.fi` to the Worker.
 4. Add a proxied DNS record for `www`, and a redirect rule that sends `www.eora.fi` to `https://eora.fi`, keeping the path.
+
+Work branches merge into `dev`, which staging serves. A release is a PR from `dev` into `main`, and Workers Builds deploys `main` to production.
 
 After you push a branch, run the e2e tests against its preview URL:
 
