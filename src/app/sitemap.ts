@@ -5,9 +5,9 @@ import { site } from "@/lib/site";
 export const dynamic = "force-static";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const posts = await getAll("writing");
+  const entries = [...(await getAll("writing")), ...(await getAll("projects"))];
   return [
     ...["/", "/writing", "/projects"].map((path) => ({ url: site.url + path })),
-    ...posts.map(({ slug, meta }) => ({ url: `${site.url}/writing/${slug}`, lastModified: meta.date })),
+    ...entries.map(({ kind, slug, meta }) => ({ url: `${site.url}/${kind}/${slug}`, lastModified: meta.date })),
   ];
 }

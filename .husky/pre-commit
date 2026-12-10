@@ -1,5 +1,6 @@
-# main is production: never commit to it directly. In a rebase HEAD is
-# detached, so take the branch being rebased from git's rebase state.
+# main (production) and dev (integration) change only through PRs: never
+# commit to them directly. In a rebase HEAD is detached, so take the branch
+# being rebased from git's rebase state.
 branch=$(git symbolic-ref --short -q HEAD || true)
 if [ -z "$branch" ]; then
   gitdir=$(git rev-parse --git-dir)
@@ -7,10 +8,12 @@ if [ -z "$branch" ]; then
     if [ -f "$f" ]; then branch=$(sed 's#^refs/heads/##' "$f"); fi
   done
 fi
-if [ "$branch" = main ]; then
-  echo "pre-commit: committing to main is blocked. Work on a branch: git switch -c <name>" >&2
-  exit 1
-fi
+case "$branch" in
+  main | dev)
+    echo "pre-commit: committing to $branch is blocked. Branch off dev: git switch -c <type>/<name> dev" >&2
+    exit 1
+    ;;
+esac
 
 gitleaks git --staged --redact --verbose
 npm run check

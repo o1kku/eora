@@ -9,7 +9,7 @@ export default async function Projects() {
   return (
     <main>
       <h1 className="mb-10 text-3xl font-semibold tracking-tight">Projects</h1>
-      {projects.length ? <EntryList entries={projects} /> : <p className="text-muted">Nothing yet.</p>}
+      {projects.length ? <EntryList entries={projects} href={(slug) => `/projects/${slug}`} /> : <p className="text-muted">Nothing yet.</p>}
     </main>
   );
 }
