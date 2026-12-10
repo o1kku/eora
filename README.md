@@ -29,6 +29,43 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
+## Access codes
+
+A code unlocks the body of locked entries for anyone who opens a link with it. Codes are a convenience, not security: the locked text is in this public repo and in each page's source. Lists, the feed and the sitemap show every entry, and each entry page always shows its title and date.
+
+Projects are locked by default, and posts are public. To lock a post, or to unlock a project, set `locked` in the entry's `meta`:
+
+```js
+export const meta = {
+  title: "A post",
+  date: "2026-12-10",
+  summary: "One line.",
+  locked: true,
+};
+```
+
+To add a code:
+
+1. Generate a random code and its SHA-256:
+
+   ```bash
+   node -e 'const c = require("crypto").randomBytes(12).toString("base64url"); console.log(c, require("crypto").createHash("sha256").update(c).digest("hex"))'
+   ```
+
+2. Add the hash to `codes` in `src/content/access.ts`, with a note and what the code grants. Never commit the code itself. Keep the note neutral: never name a company or a person.
+
+   ```ts
+   { hash: "<sha-256>", note: "shared 2026-12", grants: { projects: "all" }, expires: "2027-03-31" },
+   ```
+
+   `grants` takes `"all"` or a list of slugs for each kind, for example `{ projects: ["p1", "p2"], writing: ["p3"] }`. `expires` is optional and is the last day, in UTC, that the code works. The build fails if a grant names a slug that has no file.
+
+3. Deploy, then share a link to any page with the code, such as `https://eora.fi/projects?code=<code>`.
+
+The visitor's browser keeps the hashes of the codes they used. To revoke a code, delete it from `codes`. It stops working at the next deploy.
+
+The codes with an `e2e:` note are for the tests, and anyone can read their plaintext in `e2e/access.spec.ts`. Never let one unlock a real locked entry. The `e2e: all writing` code grants every post, so before you lock a post, change that code to grant only `hello`.
+
 ## Deploy
 
 The site is a static export (`out/`) served by Cloudflare Workers as static assets, with no Worker script. `wrangler.jsonc` configures the Worker, and `public/_headers` sets the content types that the export drops.

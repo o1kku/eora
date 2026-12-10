@@ -13,8 +13,8 @@ export type Code = {
   expires?: string;
 };
 
-// The e2e codes' plaintext is in e2e/access.spec.ts, so anyone can use them:
-// never let one grant a real entry, and never all projects.
+// The e2e codes' plaintext is in e2e/access.spec.ts, so anyone can use them: never let one
+// unlock a real locked entry. Before you lock a post, narrow "e2e: all writing" to ["hello"].
 export const codes = [
   {
     hash: "654a4478c3cded8b2d06472034056fd67b703a258f0bc7675c16fc32122d3860",
