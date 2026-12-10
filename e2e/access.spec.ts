@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // Plaintext of the e2e codes in src/content/access.ts. Anyone can read them here,
-// so they grant only the example project and writing.
+// so they grant only the example project and the hello post.
 const exampleCode = "e2e-example"; // projects: ["example"]
 const expiredCode = "e2e-expired"; // projects: ["example"], expired
 const writingCode = "e2e-writing"; // writing: ["hello"]
@@ -10,6 +10,8 @@ const NOTICE = "You don't have access to this site";
 const notice = (page: Page) => page.getByText(NOTICE);
 // A heading in the body of src/content/projects/example.mdx.
 const exampleBody = (page: Page) => page.getByRole("heading", { name: "What it covers" });
+// A heading in the body of src/content/writing/hello.mdx.
+const helloBody = (page: Page) => page.getByRole("heading", { name: "A heading" });
 
 let errors: string[];
 test.beforeEach(({ page }) => {
@@ -82,10 +84,23 @@ test("a wrong code does nothing", async ({ page }) => {
   await expect(page).toHaveURL("/projects/example?code=wrong");
 });
 
-test("a public post shows its body without a code", async ({ page }) => {
+test("a locked post shows its header and a notice, not its body", async ({ page }) => {
   await page.goto("/writing/hello");
-  await expect(page.getByRole("heading", { name: "A heading" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hello");
+  await expect(notice(page)).toBeVisible();
+  await expect(helloBody(page)).toHaveCount(0);
+});
+
+test("a code link for the post unlocks it", async ({ page }) => {
+  await page.goto(`/writing/hello?code=${writingCode}`);
+  await expect(helloBody(page)).toBeVisible();
   await expect(notice(page)).toHaveCount(0);
+});
+
+test("a code for a project only does not unlock the post", async ({ page }) => {
+  await page.goto(`/writing/hello?code=${exampleCode}`);
+  await expect(notice(page)).toBeVisible();
+  await expect(helloBody(page)).toHaveCount(0);
 });
 
 test("Go back returns to the previous page of the site", async ({ page }) => {
