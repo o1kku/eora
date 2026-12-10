@@ -1,0 +1,41 @@
+name: Critical fix
+description: For eora.fi broken right now.
+title: "fix!: "
+labels: ["critical", "bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Only for what is broken on eora.fi right now. Work goes on a `fix/` branch cut from `dev`. Merge it into `dev`, then open a release PR from `dev` into `main` straight away.
+  - type: textarea
+    id: broken
+    attributes:
+      label: What is broken on eora.fi
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: URL
+      placeholder: https://eora.fi/...
+    validations:
+      required: true
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Impact
+      options:
+        - Site down
+        - Page broken
+        - Wrong or leaked content
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: since
+    attributes:
+      label: Since when
+  - type: textarea
+    id: workaround
+    attributes:
+      label: Workaround

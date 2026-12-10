@@ -1,0 +1,45 @@
+name: Content
+description: A post or project to add, edit or remove.
+title: "content: "
+labels: ["content"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Post
+        - Project
+    validations:
+      required: true
+  - type: input
+    id: slug
+    attributes:
+      label: Slug
+      description: Becomes src/content/<writing|projects>/<slug>.mdx.
+      placeholder: christmas-letter-2026
+    validations:
+      required: true
+  - type: dropdown
+    id: change
+    attributes:
+      label: Change
+      options:
+        - New
+        - Edit
+        - Remove
+    validations:
+      required: true
+  - type: dropdown
+    id: access
+    attributes:
+      label: Access
+      options:
+        - Locked (needs a code)
+        - "Public (locked: false)"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
