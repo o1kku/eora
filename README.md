@@ -64,7 +64,7 @@ To add a code:
 
 The visitor's browser keeps the hashes of the codes they used. To revoke a code, delete it from `codes`. It stops working at the next deploy.
 
-The codes with an `e2e:` note are for the tests, and anyone can read their plaintext in `e2e/access.spec.ts`. Never let one unlock a real locked entry. The `e2e: all writing` code grants every post, so before you lock a post, change that code to grant only `hello`.
+The codes with an `e2e:` note are for the tests, and anyone can read their plaintext in `e2e/access.spec.ts`. Never let one unlock a real locked entry.
 
 ## Deploy
 

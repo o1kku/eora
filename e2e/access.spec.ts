@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 // so they grant only the example project and writing.
 const exampleCode = "e2e-example"; // projects: ["example"]
 const expiredCode = "e2e-expired"; // projects: ["example"], expired
-const writingCode = "e2e-writing"; // writing: "all"
+const writingCode = "e2e-writing"; // writing: ["hello"]
 
 const NOTICE = "You don't have access to this site";
 const notice = (page: Page) => page.getByText(NOTICE);
