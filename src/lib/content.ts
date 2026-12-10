@@ -11,14 +11,21 @@ export type Meta = {
   summary: string;
   /** Drafts render in `next dev` and are left out of production builds. */
   draft?: boolean;
+  /** Whether the body needs an access code; overrides the kind's default in `lockedByDefault`. */
+  locked?: boolean;
 };
 
 export type Entry = {
   kind: Kind;
   slug: string;
   meta: Meta;
+  /** The body needs an access code; the header is always public. */
+  locked: boolean;
   Content: MDXContent;
 };
+
+/** Projects are locked unless their meta says otherwise; posts are public unless it does. */
+const lockedByDefault: Record<Kind, boolean> = { writing: false, projects: true };
 
 const CONTENT_DIR = path.join(process.cwd(), "src", "content");
 const showDrafts = process.env.NODE_ENV === "development";
@@ -48,12 +55,14 @@ function parseMeta(raw: unknown, file: string): Meta {
   if (typeof m.summary !== "string") fail("`meta.summary` must be a string");
   if (typeof m.date !== "string" || !isIsoDate(m.date)) fail("`meta.date` must be a real date in YYYY-MM-DD form");
   if (m.draft !== undefined && typeof m.draft !== "boolean") fail("`meta.draft` must be a boolean");
+  if (m.locked !== undefined && typeof m.locked !== "boolean") fail("`meta.locked` must be a boolean");
   return m as Meta;
 }
 
 async function load(kind: Kind, slug: string): Promise<Entry> {
   const mod = await import(`@/content/${kind}/${slug}.mdx`);
-  return { kind, slug, meta: parseMeta(mod.meta, `src/content/${kind}/${slug}.mdx`), Content: mod.default };
+  const meta = parseMeta(mod.meta, `src/content/${kind}/${slug}.mdx`);
+  return { kind, slug, meta, locked: meta.locked ?? lockedByDefault[kind], Content: mod.default };
 }
 
 /** All published entries of a kind, newest first. */
