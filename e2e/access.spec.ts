@@ -84,6 +84,52 @@ test("a wrong code does nothing", async ({ page }) => {
   await expect(page).toHaveURL("/projects/example?code=wrong");
 });
 
+// Types a code into the footer form and submits it. Wait for the notice first: the
+// button works only once React has hydrated the page.
+async function typeCode(page: Page, code: string) {
+  await page.getByRole("button", { name: "Have an access code?" }).click();
+  const dialog = page.getByRole("dialog", { name: "Enter an access code" });
+  await dialog.getByLabel("Access code").fill(code);
+  await dialog.getByRole("button", { name: "Unlock" }).click();
+  return dialog;
+}
+
+test("a code typed in the footer form unlocks the page in place and keeps it unlocked", async ({ page }) => {
+  await page.goto("/projects/example");
+  await expect(notice(page)).toBeVisible();
+  const dialog = await typeCode(page, exampleCode);
+  await expect(dialog).toBeHidden();
+  await expect(exampleBody(page)).toBeVisible();
+  await expect(notice(page)).toHaveCount(0);
+
+  await page.reload();
+  await expect(exampleBody(page)).toBeVisible();
+});
+
+for (const [name, code, problem] of [
+  ["a wrong code", "wrong", "That code doesn't work."],
+  ["an expired code", expiredCode, "That code has expired."],
+]) {
+  test(`${name} typed in the footer form shows an error and unlocks nothing`, async ({ page }) => {
+    await page.goto("/projects/example");
+    await expect(notice(page)).toBeVisible();
+    const dialog = await typeCode(page, code);
+    await expect(dialog.getByRole("alert")).toHaveText(problem);
+    await expect(dialog).toBeVisible();
+    await expect(exampleBody(page)).toHaveCount(0);
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(notice(page)).toBeVisible();
+
+    await page.getByRole("button", { name: "Have an access code?" }).click();
+    await expect(dialog.getByLabel("Access code")).toHaveValue("");
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toBeHidden();
+  });
+}
+
 test("a locked post shows its header and a notice, not its body", async ({ page }) => {
   await page.goto("/writing/hello");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hello");
