@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 // Every public page: it loads, shows its heading, and logs no errors.
 const pages: { path: string; h1: string; title: string }[] = [
   { path: "/", h1: "eora", title: "eora" },
-  { path: "/writing", h1: "Writing", title: "Writing · eora" },
+  { path: "/writing", h1: "Writings", title: "Writings · eora" },
   { path: "/projects", h1: "Projects", title: "Projects · eora" },
   { path: "/writing/hello", h1: "Hello", title: "Hello · eora" },
   { path: "/projects/example", h1: "Example project", title: "Example project · eora" },
@@ -11,7 +11,7 @@ const pages: { path: string; h1: string; title: string }[] = [
 
 // One entry of each kind: the nav link to its list, and its own page.
 const entries = [
-  { list: "Writing", path: "/writing/hello", title: "Hello" },
+  { list: "Writings", path: "/writing/hello", title: "Hello" },
   { list: "Projects", path: "/projects/example", title: "Example project" },
 ];
 
@@ -33,7 +33,7 @@ for (const { list, path, title } of entries) {
   test(`${path} is reachable from its list and the nav`, async ({ page }) => {
     await page.goto("/");
     await page.getByRole("navigation").getByRole("link", { name: list }).click();
-    await expect(page).toHaveURL(`/${list.toLowerCase()}`);
+    await expect(page).toHaveURL(path.slice(0, path.lastIndexOf("/")));
     await page.getByRole("main").getByRole("link", { name: title }).click();
     await expect(page).toHaveURL(path);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
@@ -45,7 +45,7 @@ for (const path of ["/writing/does-not-exist", "/projects/does-not-exist", "/doe
     const res = await page.goto(path);
     expect(res?.status()).toBe(404);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("404");
-    await expect(page.getByRole("navigation").getByRole("link", { name: "Writing" })).toBeVisible();
+    await expect(page.getByRole("navigation").getByRole("link", { name: "Writings" })).toBeVisible();
   });
 }
 
