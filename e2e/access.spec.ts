@@ -67,23 +67,6 @@ test("a code link works on any page", async ({ page }) => {
   await expect(exampleBody(page)).toBeVisible();
 });
 
-for (const [name, code] of [
-  ["an expired code", expiredCode],
-  ["a code for writing only", writingCode],
-]) {
-  test(`${name} does not unlock the project`, async ({ page }) => {
-    await page.goto(`/projects/example?code=${code}`);
-    await expect(notice(page)).toBeVisible();
-    await expect(exampleBody(page)).toHaveCount(0);
-  });
-}
-
-test("a wrong code does nothing", async ({ page }) => {
-  await page.goto("/projects/example?code=wrong");
-  await expect(notice(page)).toBeVisible();
-  await expect(page).toHaveURL("/projects/example?code=wrong");
-});
-
 // Types a code into the footer form and submits it. Wait for the notice first: the
 // button works only once React has hydrated the page.
 async function typeCode(page: Page, code: string) {
@@ -129,6 +112,23 @@ for (const [name, code, problem] of [
     await expect(dialog).toBeHidden();
   });
 }
+
+for (const [name, code] of [
+  ["an expired code", expiredCode],
+  ["a code for writing only", writingCode],
+]) {
+  test(`${name} does not unlock the project`, async ({ page }) => {
+    await page.goto(`/projects/example?code=${code}`);
+    await expect(notice(page)).toBeVisible();
+    await expect(exampleBody(page)).toHaveCount(0);
+  });
+}
+
+test("a wrong code does nothing", async ({ page }) => {
+  await page.goto("/projects/example?code=wrong");
+  await expect(notice(page)).toBeVisible();
+  await expect(page).toHaveURL("/projects/example?code=wrong");
+});
 
 test("a locked post shows its header and a notice, not its body", async ({ page }) => {
   await page.goto("/writing/hello");
