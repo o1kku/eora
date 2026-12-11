@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
-import { AccessCodeDialog } from "@/components/access-code-dialog";
-import { RedeemCode } from "@/components/access-gate";
+import { AccessCodeDialog, RedeemCode } from "@/components/access-gate";
 import { site } from "@/lib/site";
 import "./globals.css";
 
