@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
-import { hashCode, isCode, isUnlocked } from "@/lib/access";
+import { codeStatus, hashCode, isUnlocked, type CodeStatus } from "@/lib/access";
 import type { Kind } from "@/lib/content";
 
 const STORAGE_KEY = "eora:codes";
@@ -33,22 +33,37 @@ function writeStorage(hashes: readonly string[]) {
   } catch {}
 }
 
+function setEntered(hashes: readonly string[]) {
+  entered = hashes;
+  for (const listener of listeners) listener();
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** Keeps a code that is one of `codes`, expired or not, and updates every gate. Returns the code's status. */
+export async function enterCode(code: string): Promise<CodeStatus> {
+  const hash = await hashCode(code);
+  const status = codeStatus(hash, today());
+  if (status === "unknown") return status;
+  const hashes = readStorage();
+  if (!hashes.includes(hash)) {
+    hashes.push(hash);
+    writeStorage(hashes);
+  }
+  setEntered(hashes);
+  return status;
+}
+
 /** Keeps a `?code=` that is one of `codes` and removes it from the URL. Any other code is left alone. */
 async function redeem() {
   const url = new URL(window.location.href);
   const code = url.searchParams.get("code");
-  const hash = code === null ? undefined : await hashCode(code);
-  let hashes = readStorage();
-  if (hash !== undefined && isCode(hash)) {
-    if (!hashes.includes(hash)) {
-      hashes = [...hashes, hash];
-      writeStorage(hashes);
-    }
+  if (code !== null && (await enterCode(code)) !== "unknown") {
     url.searchParams.delete("code");
     window.history.replaceState(null, "", url);
+  } else {
+    setEntered(readStorage());
   }
-  entered = hashes;
-  for (const listener of listeners) listener();
 }
 
 /** Handles a `?code=` link once per page load. The root layout renders it, so a code works on any page. */
@@ -63,7 +78,7 @@ type Access = "unknown" | "denied" | "granted";
 
 function accessTo(entry: { kind: Kind; slug: string }): Access {
   if (entered === null) return "unknown";
-  return isUnlocked(entry, entered, new Date().toISOString().slice(0, 10)) ? "granted" : "denied";
+  return isUnlocked(entry, entered, today()) ? "granted" : "denied";
 }
 
 /** The body of a locked entry, shown once the visitor's codes unlock it; otherwise a notice. */
