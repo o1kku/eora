@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { AccessCodeDialog } from "@/components/access-code-dialog";
+import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { codeStatus, hashCode, isUnlocked, type CodeStatus } from "@/lib/access";
 import type { Kind } from "@/lib/content";
 
@@ -90,15 +91,39 @@ export function AccessGate({ kind, slug, children }: { kind: Kind; slug: string;
 }
 
 function NoAccess({ kind }: { kind: Kind }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const goBack = useRef<HTMLAnchorElement>(null);
+  const messageId = useId();
+  useEffect(() => dialog.current?.showModal(), []);
   return (
-    <>
-      <p>You don&apos;t have access to this site</p>
-      <p>
-        <Link href={`/${kind}`} onNavigate={goBackInSite}>
+    <dialog
+      ref={dialog}
+      aria-labelledby={messageId}
+      // Escape goes back too: the body stays hidden, so a closed dialog would leave an empty page.
+      // Preventing the close is not enough: Chrome ignores that until the visitor has interacted with the page.
+      onCancel={(e) => {
+        // A cancel from the nested code dialog bubbles here through React; it only closes that dialog.
+        if (e.target !== e.currentTarget) return;
+        e.preventDefault();
+        goBack.current?.click();
+      }}
+      className="not-prose m-auto max-w-sm rounded-lg border border-muted/30 bg-background p-6 text-foreground shadow-lg backdrop:bg-black/50"
+    >
+      <p id={messageId}>You don&apos;t have access to this site</p>
+      <p className="mt-4">
+        <Link
+          ref={goBack}
+          href={`/${kind}`}
+          onNavigate={goBackInSite}
+          className="font-medium text-accent underline underline-offset-4"
+        >
           Go back
         </Link>
       </p>
-    </>
+      <div className="mt-4 text-sm">
+        <AccessCodeDialog />
+      </div>
+    </dialog>
   );
 }
 
