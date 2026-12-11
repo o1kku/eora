@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { enterCode } from "@/components/access-gate";
 import type { CodeStatus } from "@/lib/access";
 
@@ -14,6 +14,7 @@ export function AccessCodeDialog() {
   const dialog = useRef<HTMLDialogElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const [problem, setProblem] = useState<keyof typeof problems>();
+  const id = useId();
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -34,19 +35,19 @@ export function AccessCodeDialog() {
       </button>
       <dialog
         ref={dialog}
-        aria-labelledby="access-code-title"
+        aria-labelledby={`${id}-title`}
         onClose={reset}
         className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-lg border border-muted/30 bg-background p-6 text-foreground shadow-lg backdrop:bg-black/50"
       >
         <form ref={form} onSubmit={submit}>
-          <h2 id="access-code-title" className="font-semibold tracking-tight">
+          <h2 id={`${id}-title`} className="font-semibold tracking-tight">
             Enter an access code
           </h2>
-          <label htmlFor="access-code" className="mt-4 block text-sm text-muted">
+          <label htmlFor={`${id}-code`} className="mt-4 block text-sm text-muted">
             Access code
           </label>
           <input
-            id="access-code"
+            id={`${id}-code`}
             name="code"
             required
             autoComplete="off"
@@ -54,11 +55,11 @@ export function AccessCodeDialog() {
             autoCorrect="off"
             spellCheck={false}
             aria-invalid={problem !== undefined}
-            aria-describedby={problem && "access-code-problem"}
+            aria-describedby={problem && `${id}-problem`}
             className="mt-1 w-full rounded-md border border-muted/30 bg-transparent px-3 py-2 font-mono focus:border-foreground focus:outline-none"
           />
           {problem && (
-            <p id="access-code-problem" role="alert" className="mt-2 text-sm text-accent">
+            <p id={`${id}-problem`} role="alert" className="mt-2 text-sm text-accent">
               {problems[problem]}
             </p>
           )}
