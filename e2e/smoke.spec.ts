@@ -5,7 +5,6 @@ const pages: { path: string; h1: string; title: string }[] = [
   { path: "/", h1: "eora", title: "eora" },
   { path: "/writing", h1: "Writings", title: "Writings · eora" },
   { path: "/projects", h1: "Projects", title: "Projects · eora" },
-  { path: "/contact", h1: "Contact", title: "Contact · eora" },
   { path: "/writing/hello", h1: "Hello", title: "Hello · eora" },
   { path: "/projects/example", h1: "Example project", title: "Example project · eora" },
 ];
@@ -68,7 +67,7 @@ test("the RSS feed lists posts and is linked from the head", async ({ page, requ
   );
 });
 
-test("robots.txt points crawlers at a sitemap that lists /contact, posts and projects", async ({ request }) => {
+test("robots.txt points crawlers at a sitemap that lists posts and projects", async ({ request }) => {
   const robots = await request.get("/robots.txt");
   expect(robots.status()).toBe(200);
   expect(await robots.text()).toContain("Sitemap: https://eora.fi/sitemap.xml");
@@ -76,7 +75,6 @@ test("robots.txt points crawlers at a sitemap that lists /contact, posts and pro
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.status()).toBe(200);
   const urls = await sitemap.text();
-  expect(urls).toContain("<loc>https://eora.fi/contact</loc>");
   for (const { path } of entries) expect(urls).toContain(`<loc>https://eora.fi${path}</loc>`);
 });
 
