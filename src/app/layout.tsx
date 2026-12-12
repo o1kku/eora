@@ -44,10 +44,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
           </nav>
           {children}
-          <footer className="mt-auto pt-16 text-right text-xs">
-            <AccessCodeDialog />
-          </footer>
         </div>
+        <footer className="bg-footer">
+          <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-8 text-sm text-muted">
+            <p>Oliver Ekman - eora.fi</p>
+            <AccessCodeDialog />
+          </div>
+        </footer>
         <RedeemCode />
       </body>
     </html>
