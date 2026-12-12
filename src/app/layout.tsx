@@ -30,8 +30,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-background font-sans text-foreground">
-        <div className="mx-auto max-w-2xl px-6 py-10 sm:py-16">
+      <body className="flex min-h-full flex-col bg-background font-sans text-foreground">
+        <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-6 py-10 sm:py-16">
           <nav className="mb-16 flex items-baseline gap-6 text-sm">
             <Link href="/" className="mr-auto font-semibold tracking-tight">
               eora
@@ -44,7 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
           </nav>
           {children}
-          <footer className="mt-16 text-sm">
+          <footer className="mt-auto pt-16 text-right text-xs">
             <AccessCodeDialog />
           </footer>
         </div>
