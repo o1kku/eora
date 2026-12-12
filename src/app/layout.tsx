@@ -37,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               eora
             </Link>
             <Link href="/writing" className="text-muted hover:text-foreground">
-              Writing
+              Writings
             </Link>
             <Link href="/projects" className="text-muted hover:text-foreground">
               Projects
