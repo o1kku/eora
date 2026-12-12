@@ -42,9 +42,10 @@ for (const { list, path, title } of entries) {
 
 const nav = (page: Page) => page.getByRole("navigation");
 
-test("the nav links Home, Projects and Writings, and Home goes to the front page", async ({ page }) => {
+test("the nav links Home, Projects, Writings and Contact, and Home goes to the front page", async ({ page }) => {
   await page.goto("/writing");
-  await expect(nav(page).getByRole("link")).toHaveText(["Home", "Projects", "Writings"]);
+  await expect(nav(page).getByRole("link")).toHaveText(["Home", "Projects", "Writings", "Contact"]);
+  await expect(nav(page).getByRole("link", { name: "Contact" })).toHaveAttribute("href", "/contact");
   await nav(page).getByRole("link", { name: "Home" }).click();
   await expect(page).toHaveURL("/");
 });
