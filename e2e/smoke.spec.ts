@@ -5,6 +5,7 @@ const pages: { path: string; h1: string; title: string }[] = [
   { path: "/", h1: "eora", title: "eora" },
   { path: "/writing", h1: "Writings", title: "Writings · eora" },
   { path: "/projects", h1: "Projects", title: "Projects · eora" },
+  { path: "/contact", h1: "Contact", title: "Contact · eora" },
   { path: "/writing/hello", h1: "Hello", title: "Hello · eora" },
   { path: "/projects/example", h1: "Example project", title: "Example project · eora" },
 ];
