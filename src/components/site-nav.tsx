@@ -8,8 +8,8 @@ const links = [
   { href: "/", label: "Home" },
   { href: "/projects", label: "Projects" },
   { href: "/writing", label: "Writings" },
-  // Nothing is at /contact yet, and a prefetch that 404s logs an error on every page.
-  { href: "/contact", label: "Contact", prefetch: false },
+  // The contact links are in the footer of every page.
+  { href: "#contact", label: "Contact" },
 ];
 
 // The bar's background and its shadow reach the window's edges, past the column the nav sits in:
@@ -39,11 +39,10 @@ export function SiteNav() {
       data-scrolled={scrolled || undefined}
       className={`sticky top-0 z-10 mb-8 flex gap-6 py-4 sm:gap-8 ${background} after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:opacity-0 after:transition-opacity data-scrolled:after:opacity-7 ${shadow}`}
     >
-      {links.map(({ href, label, prefetch }) => (
+      {links.map(({ href, label }) => (
         <Link
           key={href}
           href={href}
-          prefetch={prefetch}
           aria-current={current(href, pathname)}
           className="text-muted underline-offset-8 hover:text-foreground [&[aria-current]]:text-foreground [&[aria-current]]:underline"
         >
