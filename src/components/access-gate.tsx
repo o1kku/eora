@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "react";
-import { hashCode, isCode, isUnlocked } from "@/lib/access";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { codeStatus, hashCode, isUnlocked, type CodeStatus } from "@/lib/access";
 import type { Kind } from "@/lib/content";
 
 const STORAGE_KEY = "eora:codes";
@@ -33,22 +33,37 @@ function writeStorage(hashes: readonly string[]) {
   } catch {}
 }
 
+function setEntered(hashes: readonly string[]) {
+  entered = hashes;
+  for (const listener of listeners) listener();
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** Keeps a code that is one of `codes`, expired or not, and updates every gate. Returns the code's status. */
+export async function enterCode(code: string): Promise<CodeStatus> {
+  const hash = await hashCode(code);
+  const status = codeStatus(hash, today());
+  if (status === "unknown") return status;
+  const hashes = readStorage();
+  if (!hashes.includes(hash)) {
+    hashes.push(hash);
+    writeStorage(hashes);
+  }
+  setEntered(hashes);
+  return status;
+}
+
 /** Keeps a `?code=` that is one of `codes` and removes it from the URL. Any other code is left alone. */
 async function redeem() {
   const url = new URL(window.location.href);
   const code = url.searchParams.get("code");
-  const hash = code === null ? undefined : await hashCode(code);
-  let hashes = readStorage();
-  if (hash !== undefined && isCode(hash)) {
-    if (!hashes.includes(hash)) {
-      hashes = [...hashes, hash];
-      writeStorage(hashes);
-    }
+  if (code !== null && (await enterCode(code)) !== "unknown") {
     url.searchParams.delete("code");
     window.history.replaceState(null, "", url);
+  } else {
+    setEntered(readStorage());
   }
-  entered = hashes;
-  for (const listener of listeners) listener();
 }
 
 /** Handles a `?code=` link once per page load. The root layout renders it, so a code works on any page. */
@@ -63,7 +78,7 @@ type Access = "unknown" | "denied" | "granted";
 
 function accessTo(entry: { kind: Kind; slug: string }): Access {
   if (entered === null) return "unknown";
-  return isUnlocked(entry, entered, new Date().toISOString().slice(0, 10)) ? "granted" : "denied";
+  return isUnlocked(entry, entered, today()) ? "granted" : "denied";
 }
 
 /** The body of a locked entry, shown once the visitor's codes unlock it; otherwise a notice. */
@@ -86,6 +101,8 @@ function NoAccess({ kind }: { kind: Kind }) {
       // Escape goes back too: the body stays hidden, so a closed dialog would leave an empty page.
       // Preventing the close is not enough: Chrome ignores that until the visitor has interacted with the page.
       onCancel={(e) => {
+        // A cancel from the nested code dialog bubbles here through React; it only closes that dialog.
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         goBack.current?.click();
       }}
@@ -102,6 +119,9 @@ function NoAccess({ kind }: { kind: Kind }) {
           Go back
         </Link>
       </p>
+      <div className="mt-4 text-sm">
+        <AccessCodeDialog />
+      </div>
     </dialog>
   );
 }
@@ -113,4 +133,81 @@ function goBackInSite(e: { preventDefault: () => void }) {
     e.preventDefault();
     window.history.back();
   }
+}
+
+const problems: Record<Exclude<CodeStatus, "valid">, string> = {
+  unknown: "That code doesn't work.",
+  expired: "That code has expired.",
+};
+
+/** The footer's "Have an access code?" button and the dialog where a visitor types a code. */
+export function AccessCodeDialog() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const [problem, setProblem] = useState<keyof typeof problems>();
+  const id = useId();
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const status = await enterCode(String(new FormData(e.currentTarget).get("code")).trim());
+    if (status === "valid") dialog.current?.close();
+    else setProblem(status);
+  }
+
+  function reset() {
+    form.current?.reset();
+    setProblem(undefined);
+  }
+
+  return (
+    <>
+      <button type="button" onClick={() => dialog.current?.showModal()} className="text-muted hover:text-foreground">
+        Have an access code?
+      </button>
+      <dialog
+        ref={dialog}
+        aria-labelledby={`${id}-title`}
+        onClose={reset}
+        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-lg border border-muted/30 bg-background p-6 text-foreground shadow-lg backdrop:bg-black/50"
+      >
+        <form ref={form} onSubmit={submit}>
+          <h2 id={`${id}-title`} className="font-semibold tracking-tight">
+            Enter an access code
+          </h2>
+          <label htmlFor={`${id}-code`} className="mt-4 block text-sm text-muted">
+            Access code
+          </label>
+          <input
+            id={`${id}-code`}
+            name="code"
+            required
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            aria-invalid={problem !== undefined}
+            aria-describedby={problem && `${id}-problem`}
+            className="mt-1 w-full rounded-md border border-muted/30 bg-transparent px-3 py-2 font-mono focus:border-foreground focus:outline-none"
+          />
+          {problem && (
+            <p id={`${id}-problem`} role="alert" className="mt-2 text-sm text-accent">
+              {problems[problem]}
+            </p>
+          )}
+          <div className="mt-6 flex justify-end gap-2 text-sm">
+            <button
+              type="button"
+              onClick={() => dialog.current?.close()}
+              className="rounded-md px-3 py-1.5 text-muted hover:text-foreground"
+            >
+              Close
+            </button>
+            <button type="submit" className="rounded-md bg-foreground px-3 py-1.5 font-medium text-background">
+              Unlock
+            </button>
+          </div>
+        </form>
+      </dialog>
+    </>
+  );
 }

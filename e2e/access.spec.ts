@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // Plaintext of the e2e codes in src/content/access.ts. Anyone can read them here,
 // so they grant only the example project and the hello post.
@@ -71,6 +71,68 @@ test("a code link works on any page", async ({ page }) => {
   await page.goto("/projects/example");
   await expect(exampleBody(page)).toBeVisible();
 });
+
+// Types a code into the code form opened from `scope` (the footer, or the no-access dialog,
+// which makes the rest of the page inert) and submits it. Wait for the page to hydrate first.
+async function typeCode(page: Page, scope: Locator, code: string) {
+  await scope.getByRole("button", { name: "Have an access code?" }).click();
+  const dialog = page.getByRole("dialog", { name: "Enter an access code" });
+  await dialog.getByLabel("Access code").fill(code);
+  await dialog.getByRole("button", { name: "Unlock" }).click();
+  return dialog;
+}
+
+test("a code typed in the footer form unlocks pages", async ({ page }) => {
+  await page.goto("/");
+  const footer = page.getByRole("contentinfo");
+  const dialog = page.getByRole("dialog", { name: "Enter an access code" });
+  // No notice to wait for here: retry the click until React has hydrated the button.
+  await expect(async () => {
+    await footer.getByRole("button", { name: "Have an access code?" }).click();
+    await expect(dialog).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await dialog.getByLabel("Access code").fill(exampleCode);
+  await dialog.getByRole("button", { name: "Unlock" }).click();
+  await expect(dialog).toBeHidden();
+  await page.goto("/projects/example");
+  await expect(exampleBody(page)).toBeVisible();
+});
+
+test("a code typed in the no-access dialog unlocks the page in place and keeps it unlocked", async ({ page }) => {
+  await page.goto("/projects/example");
+  await expect(notice(page)).toBeVisible();
+  const dialog = await typeCode(page, notice(page), exampleCode);
+  await expect(dialog).toBeHidden();
+  await expect(exampleBody(page)).toBeVisible();
+  await expect(notice(page)).toHaveCount(0);
+
+  await page.reload();
+  await expect(exampleBody(page)).toBeVisible();
+});
+
+for (const [name, code, problem] of [
+  ["a wrong code", "wrong", "That code doesn't work."],
+  ["an expired code", expiredCode, "That code has expired."],
+]) {
+  test(`${name} typed in the code form shows an error and unlocks nothing`, async ({ page }) => {
+    await page.goto("/projects/example");
+    await expect(notice(page)).toBeVisible();
+    const dialog = await typeCode(page, notice(page), code);
+    await expect(dialog.getByRole("alert")).toHaveText(problem);
+    await expect(dialog).toBeVisible();
+    await expect(exampleBody(page)).toHaveCount(0);
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(notice(page)).toBeVisible();
+
+    await notice(page).getByRole("button", { name: "Have an access code?" }).click();
+    await expect(dialog.getByLabel("Access code")).toHaveValue("");
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toBeHidden();
+  });
+}
 
 for (const [name, code] of [
   ["an expired code", expiredCode],

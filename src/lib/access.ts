@@ -10,9 +10,13 @@ export async function hashCode(code: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** Whether a hash is one of `codes`, expired or not. */
-export function isCode(hash: string): boolean {
-  return codes.some((c) => c.hash === hash);
+export type CodeStatus = "unknown" | "expired" | "valid";
+
+/** Whether a hash is one of `codes`, and if so whether that code works on `today` (YYYY-MM-DD, UTC). */
+export function codeStatus(hash: string, today: string): CodeStatus {
+  const code = codes.find((c) => c.hash === hash);
+  if (code === undefined) return "unknown";
+  return works(code.expires, today) ? "valid" : "expired";
 }
 
 /** Whether any of the entered code hashes unlocks a locked entry on `today` (YYYY-MM-DD, UTC). */
@@ -21,8 +25,12 @@ export function isUnlocked(entry: { kind: Kind; slug: string }, entered: readonl
     const granted = grants[entry.kind];
     return (
       entered.includes(hash) &&
-      (expires === undefined || today <= expires) &&
+      works(expires, today) &&
       (granted === "all" || !!granted?.includes(entry.slug))
     );
   });
+}
+
+function works(expires: string | undefined, today: string): boolean {
+  return expires === undefined || today <= expires;
 }
