@@ -7,7 +7,12 @@ const expiredCode = "e2e-expired"; // projects: ["example"], expired
 const writingCode = "e2e-writing"; // writing: ["hello"]
 
 const NOTICE = "You don't have access to this site";
-const notice = (page: Page) => page.getByText(NOTICE);
+const notice = (page: Page) => page.getByRole("dialog", { name: NOTICE });
+const goBackLink = (page: Page) => notice(page).getByRole("link", { name: "Go back" });
+async function expectNotice(page: Page) {
+  await expect(notice(page)).toBeVisible();
+  await expect(goBackLink(page)).toBeVisible();
+}
 // A heading in the body of src/content/projects/example.mdx.
 const exampleBody = (page: Page) => page.getByRole("heading", { name: "What it covers" });
 // A heading in the body of src/content/writing/hello.mdx.
@@ -27,15 +32,15 @@ async function watchForNotice(page: Page) {
   await page.addInitScript((text) => {
     new MutationObserver(() => {
       if (document.body?.innerText.includes(text)) document.documentElement.dataset.sawNotice = "";
-    }).observe(document, { childList: true, subtree: true, characterData: true });
+    }).observe(document, { childList: true, subtree: true, characterData: true, attributes: true });
   }, NOTICE);
 }
 const expectNoNoticeFlash = async (page: Page) => expect(page.locator("html[data-saw-notice]")).toHaveCount(0);
 
-test("a locked project shows its header and a notice, not its body", async ({ page }) => {
+test("a locked project shows its header and a no-access dialog, not its body", async ({ page }) => {
   await page.goto("/projects/example");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Example project");
-  await expect(notice(page)).toBeVisible();
+  await expectNotice(page);
   await expect(exampleBody(page)).toHaveCount(0);
 });
 
@@ -73,21 +78,21 @@ for (const [name, code] of [
 ]) {
   test(`${name} does not unlock the project`, async ({ page }) => {
     await page.goto(`/projects/example?code=${code}`);
-    await expect(notice(page)).toBeVisible();
+    await expectNotice(page);
     await expect(exampleBody(page)).toHaveCount(0);
   });
 }
 
 test("a wrong code does nothing", async ({ page }) => {
   await page.goto("/projects/example?code=wrong");
-  await expect(notice(page)).toBeVisible();
+  await expectNotice(page);
   await expect(page).toHaveURL("/projects/example?code=wrong");
 });
 
-test("a locked post shows its header and a notice, not its body", async ({ page }) => {
+test("a locked post shows its header and a no-access dialog, not its body", async ({ page }) => {
   await page.goto("/writing/hello");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hello");
-  await expect(notice(page)).toBeVisible();
+  await expectNotice(page);
   await expect(helloBody(page)).toHaveCount(0);
 });
 
@@ -99,19 +104,27 @@ test("a code link for the post unlocks it", async ({ page }) => {
 
 test("a code for a project only does not unlock the post", async ({ page }) => {
   await page.goto(`/writing/hello?code=${exampleCode}`);
-  await expect(notice(page)).toBeVisible();
+  await expectNotice(page);
   await expect(helloBody(page)).toHaveCount(0);
 });
 
-test("Go back returns to the previous page of the site", async ({ page }) => {
-  await page.goto("/writing");
-  await page.goto("/projects/example");
-  await page.getByRole("link", { name: "Go back" }).click();
-  await expect(page).toHaveURL("/writing");
-});
+// Escape must leave too: the body stays hidden, so a closed dialog would strand the visitor.
+for (const [name, goBack] of [
+  ["Go back", (page: Page) => goBackLink(page).click()],
+  ["Escape", (page: Page) => page.keyboard.press("Escape")],
+] as const) {
+  test(`${name} returns to the previous page of the site`, async ({ page }) => {
+    await page.goto("/writing");
+    await page.goto("/projects/example");
+    await expectNotice(page);
+    await goBack(page);
+    await expect(page).toHaveURL("/writing");
+  });
 
-test("Go back goes to the list when the visitor came from elsewhere", async ({ page }) => {
-  await page.goto("/projects/example");
-  await page.getByRole("link", { name: "Go back" }).click();
-  await expect(page).toHaveURL("/projects");
-});
+  test(`${name} goes to the list when the visitor came from elsewhere`, async ({ page }) => {
+    await page.goto("/projects/example");
+    await expectNotice(page);
+    await goBack(page);
+    await expect(page).toHaveURL("/projects");
+  });
+}
