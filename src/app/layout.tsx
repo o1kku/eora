@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import Link from "next/link";
 import { AccessCodeDialog, RedeemCode } from "@/components/access-gate";
+import { SiteNav } from "@/components/site-nav";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -32,17 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col bg-background font-sans text-foreground">
         <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-6 py-10 sm:py-16">
-          <nav className="mb-16 flex items-baseline gap-6 text-sm">
-            <Link href="/" className="mr-auto font-semibold tracking-tight">
-              eora
-            </Link>
-            <Link href="/writing" className="text-muted hover:text-foreground">
-              Writings
-            </Link>
-            <Link href="/projects" className="text-muted hover:text-foreground">
-              Projects
-            </Link>
-          </nav>
+          <SiteNav />
           {children}
           <footer className="mt-auto pt-16 text-right text-xs">
             <AccessCodeDialog />
