@@ -32,4 +32,19 @@ export const codes = [
     note: "e2e: hello post",
     grants: { writing: ["hello"] },
   },
+  {
+    hash: "22f3e36b8b40987a766d7734c745db9e906d6373e78829962bb3686fe0ab65f6",
+    note: "admin",
+    grants: { writing: "all", projects: "all" },
+  },
+  {
+    hash: "0b7705fdcf57d417e671a095d8519f71b9ae41a71b6be12896e004dc7281f1e4",
+    note: "projects",
+    grants: { projects: "all" },
+  },
+  {
+    hash: "3c528250b979cb4d126f412dddf729568433facc17d8349eb16f8376cdd79384",
+    note: "writings",
+    grants: { writing: "all" },
+  },
 ] satisfies Code[];
