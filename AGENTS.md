@@ -11,7 +11,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Git workflow
 
 - `main` is production: Cloudflare deploys it. `dev` is the integration branch: it holds the latest finished work, and its Cloudflare preview URL is staging, so it must be deployable at any time. Both change only through a PR with passing CI.
-- Cut each work branch from `dev` and name it by type: `feature/`, `fix/`, `refactor/`, `chore/`. Open its PR into `dev`. Never commit or push to `main` or `dev` (the Husky pre-commit hook blocks commits there).
+- Cut each work branch from `dev` and name it by type: `feature/`, `fix/`, `refactor/`, `chore/`, or `content/` for a post or project added, edited or removed. Open its PR into `dev`. Never commit or push to `main` or `dev` (the Husky pre-commit hook blocks commits there).
 - A release is a PR from `dev` into `main`. Nothing else goes into `main`.
 - Create worktrees only with `npm run worktree <branch>`: it cuts the branch from `origin/dev` and runs `npm ci` there, which installs the Husky hooks. A raw `git worktree add` leaves a worktree whose commits run no hooks.
 - Commit automatically when a step is finished and verified: `npm run check` (lint, types, hook tests, build, Playwright smoke test) and the pre-commit hook pass. Never commit half-finished work.

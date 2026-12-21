@@ -5,6 +5,7 @@
   --background: #fafaf9;
   --foreground: #1c1917;
   --muted: #6b645f;
+  --footer: #efeeec;
   --accent: #b45309;
 }
 
@@ -13,6 +14,7 @@
     --background: #0c0a09;
     --foreground: #e7e5e4;
     --muted: #a8a29e;
+    --footer: #1c1917;
     --accent: #fbbf24;
   }
 }
@@ -21,7 +23,16 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
+  --color-footer: var(--footer);
   --color-accent: var(--accent);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+/* Tailwind v4 no longer sets cursor: pointer on buttons. Restore it for every enabled one. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
 }

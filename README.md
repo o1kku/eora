@@ -31,7 +31,7 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 ## Access codes
 
-A code unlocks the body of locked entries for anyone who opens a link with it. Codes are a convenience, not security: the locked text is in this public repo and in each page's source. Lists, the feed and the sitemap show every entry, and each entry page always shows its title and date.
+A code unlocks the body of locked entries for anyone who opens a link with it or types it into the footer form. Codes are a convenience, not security: the locked text is in this public repo and in each page's source. Lists, the feed and the sitemap show every entry, and each entry page always shows its title and date.
 
 Posts and projects are locked by default. To make an entry public, set `locked: false` in its `meta`:
 
@@ -58,13 +58,19 @@ To add a code:
 
 2. Commit the change to `access.ts`, open a PR into `dev` and release it. The code works once the release deploys.
 
-3. Share the printed link, such as `https://eora.fi/projects?code=<code>`. A link to any page with `?code=<code>` works too.
+3. Share the printed link, such as `https://eora.fi/projects?code=<code>`. A link to any page with `?code=<code>` works too. To share the code by itself, tell the visitor to type it into **Have an access code?** in the footer of any page.
 
 To change a code's note, grants or last day, edit its entry in `codes`. The build fails if a grant names a slug that has no file.
 
 The visitor's browser keeps the hashes of the codes they used. To revoke a code, delete it from `codes`. It stops working at the next deploy.
 
 The codes with an `e2e:` note are for the tests, and anyone can read their plaintext in `e2e/access.spec.ts`. Never let one unlock a real locked entry.
+
+## Issues
+
+Every issue starts from one of four forms: Feature, Bug, Critical fix or Content. Each form sets its own label and title prefix.
+
+Cut the work branch from `dev` with the prefix that fits: `feature/` for Feature, `fix/` for Bug and Critical fix, `content/` for Content. The PR into `dev` says "Closes #<n>". A critical fix also gets a release PR from `dev` into `main` straight away.
 
 ## Deploy
 

@@ -1,9 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 // Every public page: it loads, shows its heading, and logs no errors.
 const pages: { path: string; h1: string; title: string }[] = [
   { path: "/", h1: "eora", title: "eora" },
-  { path: "/writing", h1: "Writing", title: "Writing · eora" },
+  { path: "/writing", h1: "Writings", title: "Writings · eora" },
   { path: "/projects", h1: "Projects", title: "Projects · eora" },
   { path: "/writing/hello", h1: "Hello", title: "Hello · eora" },
   { path: "/projects/example", h1: "Example project", title: "Example project · eora" },
@@ -11,7 +11,7 @@ const pages: { path: string; h1: string; title: string }[] = [
 
 // One entry of each kind: the nav link to its list, and its own page.
 const entries = [
-  { list: "Writing", path: "/writing/hello", title: "Hello" },
+  { list: "Writings", path: "/writing/hello", title: "Hello" },
   { list: "Projects", path: "/projects/example", title: "Example project" },
 ];
 
@@ -33,19 +33,74 @@ for (const { list, path, title } of entries) {
   test(`${path} is reachable from its list and the nav`, async ({ page }) => {
     await page.goto("/");
     await page.getByRole("navigation").getByRole("link", { name: list }).click();
-    await expect(page).toHaveURL(`/${list.toLowerCase()}`);
+    await expect(page).toHaveURL(path.slice(0, path.lastIndexOf("/")));
     await page.getByRole("main").getByRole("link", { name: title }).click();
     await expect(page).toHaveURL(path);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   });
 }
 
+const nav = (page: Page) => page.getByRole("navigation");
+
+test("the nav links Home, Projects, Writings and Contact, and Home goes to the front page", async ({ page }) => {
+  await page.goto("/writing");
+  await expect(nav(page).getByRole("link")).toHaveText(["Home", "Projects", "Writings", "Contact"]);
+  await expect(nav(page).getByRole("link", { name: "Contact" })).toHaveAttribute("href", "#contact");
+  await nav(page).getByRole("link", { name: "Home" }).click();
+  await expect(page).toHaveURL("/");
+});
+
+// The link the nav marks for each page: "page" is this page, "true" is the section it is in.
+const marked = [
+  { path: "/", link: "Home", current: "page" },
+  { path: "/writing", link: "Writings", current: "page" },
+  { path: "/writing/hello", link: "Writings", current: "true" },
+  { path: "/projects/example", link: "Projects", current: "true" },
+];
+
+for (const { path, link, current } of marked) {
+  test(`the nav marks ${link} as current on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    await expect(nav(page).locator("[aria-current]")).toHaveCount(1);
+    await expect(nav(page).getByRole("link", { name: link })).toHaveAttribute("aria-current", current);
+  });
+}
+
+// The sum of red, green and blue of the window's left-most pixel just below the nav, as the visitor sees it.
+async function brightnessBelowNav(page: Page) {
+  const box = (await nav(page).boundingBox())!;
+  const png = await page.screenshot({ clip: { x: 0, y: box.y + box.height + 2, width: 1, height: 1 } });
+  return page.evaluate(async (src) => {
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+    const canvas = new OffscreenCanvas(1, 1).getContext("2d")!;
+    canvas.drawImage(image, 0, 0);
+    const [r, g, b] = canvas.getImageData(0, 0, 1, 1).data;
+    return r + g + b;
+  }, `data:image/png;base64,${png.toString("base64")}`);
+}
+
+test("the nav stays at the top of the window and casts a shadow across it once the page scrolls", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 300 }); // short enough that the front page scrolls
+  await page.goto("/");
+  const atTop = await brightnessBelowNav(page);
+
+  await page.mouse.wheel(0, 300);
+  await expect(page.getByRole("heading", { level: 1 })).not.toBeInViewport();
+  expect((await nav(page).boundingBox())?.y).toBe(0);
+  await expect.poll(() => brightnessBelowNav(page)).toBeLessThan(atTop);
+
+  await page.mouse.wheel(0, -1000);
+  await expect.poll(() => brightnessBelowNav(page)).toBe(atTop);
+});
+
 for (const path of ["/writing/does-not-exist", "/projects/does-not-exist", "/does-not-exist"]) {
   test(`${path} is the site's 404 page`, async ({ page }) => {
     const res = await page.goto(path);
     expect(res?.status()).toBe(404);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("404");
-    await expect(page.getByRole("navigation").getByRole("link", { name: "Writing" })).toBeVisible();
+    await expect(page.getByRole("navigation").getByRole("link", { name: "Writings" })).toBeVisible();
   });
 }
 

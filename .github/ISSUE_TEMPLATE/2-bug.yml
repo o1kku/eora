@@ -1,0 +1,42 @@
+name: Bug
+description: Something on the site does not work as it should.
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Work goes on a `fix/` branch cut from `dev`, with a PR into `dev`. The PR says "Closes #<n>".
+  - type: input
+    id: url
+    attributes:
+      label: URL
+      placeholder: https://eora.fi/...
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: dropdown
+    id: seen-on
+    attributes:
+      label: Seen on
+      options:
+        - eora.fi
+        - staging (dev preview)
+        - local
+    validations:
+      required: true
