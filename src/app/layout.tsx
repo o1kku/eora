@@ -47,7 +47,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </div>
         <footer className="bg-footer">
           <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-8 text-sm text-muted">
-            <p>Oliver Ekman - eora.fi</p>
+            <div>
+              <p>Oliver Ekman - eora.fi</p>
+              <ul id="contact" aria-label="Contact" className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                {site.contact.map(({ label, href }) => (
+                  <li key={href}>
+                    <a href={href} className="hover:text-foreground hover:underline underline-offset-4">
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
             <AccessCodeDialog />
           </div>
         </footer>
