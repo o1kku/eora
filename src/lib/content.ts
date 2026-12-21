@@ -1,3 +1,4 @@
+import { statSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import type { MDXContent } from "mdx/types";
@@ -16,19 +17,37 @@ export type Meta = {
   locked?: boolean;
 };
 
-export type Entry = {
-  kind: Kind;
-  slug: string;
-  meta: Meta;
-  /** The body needs an access code; the header is always public. */
-  locked: boolean;
-  Content: MDXContent;
+/** A project's `meta`: the shared fields, plus optional facts that its card and page header show. */
+export type ProjectMeta = Meta & {
+  role?: string;
+  stack?: string[];
+  /** The year the project was made. `date` is the day its page went up, which can be years later. */
+  year?: number;
+  /** Absolute http(s) URLs. */
+  links?: { repo?: string; demo?: string };
+  /** `src` is the image's path in public/, such as "/covers/example.png". */
+  cover?: { src: string; alt: string };
 };
+
+type MetaOf = { writing: Meta; projects: ProjectMeta };
+
+/** An entry of kind K. Plain `Entry` is the union over kinds, so checking `kind` narrows `meta`. */
+export type Entry<K extends Kind = Kind> = {
+  [P in K]: {
+    kind: P;
+    slug: string;
+    meta: MetaOf[P];
+    /** The body needs an access code; the header is always public. */
+    locked: boolean;
+    Content: MDXContent;
+  };
+}[K];
 
 /** Every kind is locked unless the entry's `meta.locked` says otherwise. */
 const lockedByDefault: Record<Kind, boolean> = { writing: true, projects: true };
 
 const CONTENT_DIR = path.join(process.cwd(), "src", "content");
+const PUBLIC_DIR = path.join(process.cwd(), "public");
 const showDrafts = process.env.NODE_ENV === "development";
 
 async function slugsOf(kind: Kind): Promise<string[]> {
@@ -60,14 +79,56 @@ function parseMeta(raw: unknown, file: string): Meta {
   return m as Meta;
 }
 
-async function load(kind: Kind, slug: string): Promise<Entry> {
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+const isWebUrl = (v: unknown) => typeof v === "string" && URL.canParse(v) && /^https?:$/.test(new URL(v).protocol);
+
+/** A path such as "/covers/x.png" to a file in public/, which the site serves at that same path. */
+function isPublicFile(v: unknown): boolean {
+  if (typeof v !== "string" || !v.startsWith("/") || path.posix.normalize(v) !== v) return false;
+  return statSync(path.join(PUBLIC_DIR, v), { throwIfNoEntry: false })?.isFile() ?? false;
+}
+
+function parseProjectMeta(raw: unknown, file: string): ProjectMeta {
+  const meta = parseMeta(raw, file);
+  function fail(why: string): never {
+    throw new Error(`${file}: ${why}.`);
+  }
+  const { role, stack, year, links, cover } = raw as Record<string, unknown>;
+  if (role !== undefined && (typeof role !== "string" || !role)) fail("`meta.role` must be a non-empty string");
+  if (stack !== undefined && !(Array.isArray(stack) && stack.length && stack.every((s) => typeof s === "string" && s)))
+    fail("`meta.stack` must be a non-empty list of non-empty strings");
+  if (year !== undefined && !(typeof year === "number" && Number.isInteger(year) && year >= 1000 && year <= 9999))
+    fail("`meta.year` must be a four-digit year, such as 2024");
+  if (links !== undefined) {
+    if (!isObject(links) || !Object.keys(links).length) fail("`meta.links` must be an object with a `repo` or `demo` URL, or both");
+    for (const [key, url] of Object.entries(links)) {
+      if (key !== "repo" && key !== "demo") fail(`\`meta.links.${key}\` is not a link the site shows: use \`repo\` or \`demo\``);
+      if (!isWebUrl(url)) fail(`\`meta.links.${key}\` must be an absolute http(s) URL`);
+    }
+  }
+  if (cover !== undefined) {
+    if (!isObject(cover)) fail("`meta.cover` must be an object such as `{ src, alt }`");
+    if (!isPublicFile(cover.src))
+      fail(`\`meta.cover.src\` must be the path of a file in public/, such as "/covers/example.png", and "${String(cover.src)}" is not`);
+    if (typeof cover.alt !== "string") fail("`meta.cover.alt` must be a string that describes the image");
+  }
+  return meta as ProjectMeta;
+}
+
+const parseMetaOf: { [K in Kind]: (raw: unknown, file: string) => MetaOf[K] } = {
+  writing: parseMeta,
+  projects: parseProjectMeta,
+};
+
+async function load<K extends Kind>(kind: K, slug: string): Promise<Entry<K>> {
   const mod = await import(`@/content/${kind}/${slug}.mdx`);
-  const meta = parseMeta(mod.meta, `src/content/${kind}/${slug}.mdx`);
-  return { kind, slug, meta, locked: meta.locked ?? lockedByDefault[kind], Content: mod.default };
+  const meta = parseMetaOf[kind](mod.meta, `src/content/${kind}/${slug}.mdx`);
+  return { kind, slug, meta, locked: meta.locked ?? lockedByDefault[kind], Content: mod.default } as Entry<K>;
 }
 
 /** All published entries of a kind, newest first. */
-export async function getAll(kind: Kind): Promise<Entry[]> {
+export async function getAll<K extends Kind>(kind: K): Promise<Entry<K>[]> {
   const entries = await Promise.all((await slugsOf(kind)).map((slug) => load(kind, slug)));
   return entries
     .filter((e) => showDrafts || !e.meta.draft)
@@ -75,7 +136,7 @@ export async function getAll(kind: Kind): Promise<Entry[]> {
 }
 
 /** One published entry, or undefined if there is none with that slug. */
-export async function get(kind: Kind, slug: string): Promise<Entry | undefined> {
+export async function get<K extends Kind>(kind: K, slug: string): Promise<Entry<K> | undefined> {
   if (!(await slugsOf(kind)).includes(slug)) return undefined;
   const entry = await load(kind, slug);
   return showDrafts || !entry.meta.draft ? entry : undefined;
