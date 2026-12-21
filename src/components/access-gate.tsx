@@ -89,6 +89,30 @@ export function AccessGate({ kind, slug, children }: { kind: Kind; slug: string;
   return null;
 }
 
+/**
+ * A padlock beside a locked entry in a list. It opens once this visitor's codes unlock the entry,
+ * so the list itself shows what they can read.
+ */
+export function LockIcon({ kind, slug }: { kind: Kind; slug: string }) {
+  const open = useSyncExternalStore(subscribe, () => accessTo({ kind, slug }) === "granted", () => false);
+  return (
+    <svg
+      role="img"
+      aria-label={open ? "Unlocked" : "Locked"}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`ml-1.5 inline-block size-[0.85em] align-[-0.05em] ${open ? "text-accent" : "text-muted"}`}
+    >
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d={open ? "M8 11V7a4 4 0 0 1 7.75-1.4" : "M8 11V7a4 4 0 0 1 8 0v4"} />
+    </svg>
+  );
+}
+
 function NoAccess({ kind }: { kind: Kind }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const goBack = useRef<HTMLAnchorElement>(null);
