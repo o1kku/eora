@@ -12,3 +12,14 @@ Some **bold**, some _italic_, and a [link](https://eora.fi).
 
 - A list item
 - Another one
+
+## Reading time
+
+Each list of posts and projects, on the front page, at `/writing` and at `/projects`, shows how long an entry takes to read, next to its date. The site counts the words in the body at 220 words a minute and rounds up, so even the shortest entry takes a minute. That pace is a common estimate for reading on a screen, so a long, careful post will take longer. It counts only what a visitor reads as prose. Words in code blocks, in imports and exports such as the `meta` at the top of this file, and in comments are left out:
+
+```js
+// Words in a code block do not count towards the reading time.
+export const meta = { title: "Hello", date: "2026-12-04" };
+```
+
+This section makes the post long enough to check that. With it, the body has more than 220 words, so the lists say that this post takes two minutes to read, and the example project, which is shorter, takes one, and `e2e/reading.spec.ts` checks both numbers. The time comes from the body itself, so it stays right when an entry changes, and no one has to remember to update a number in `meta`. A locked entry shows its reading time in the lists too, like its title and date, so a visitor can see how long it is before they ask for a code.
