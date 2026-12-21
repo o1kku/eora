@@ -116,6 +116,20 @@ test("a code typed in the footer form lists exactly the entries it opened, which
   await expect(exampleBody(page)).toBeVisible();
 });
 
+test("forgetting the code locks the page again, also after a reload", async ({ page }) => {
+  await page.goto(`/projects/example?code=${exampleCode}`);
+  await expect(exampleBody(page)).toBeVisible();
+  await openFooterDialog(page);
+  await unlocked(page).getByRole("button", { name: "Forget code" }).click();
+  await expect(unlocked(page)).toBeHidden();
+  await expectNotice(page);
+  await expect(exampleBody(page)).toHaveCount(0);
+
+  await page.reload();
+  await expectNotice(page);
+  await expect(exampleBody(page)).toHaveCount(0);
+});
+
 // The item in the main list whose title links to `title`.
 const listed = (page: Page, title: string) =>
   page.getByRole("main").getByRole("listitem").filter({ has: page.getByRole("link", { name: title, exact: true }) });

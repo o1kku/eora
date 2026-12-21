@@ -55,6 +55,12 @@ export async function enterCode(code: string): Promise<CodeStatus> {
   return status;
 }
 
+/** Forgets every code this visitor entered, so each locked entry locks again. Running it twice changes nothing. */
+function forgetCodes() {
+  writeStorage([]);
+  setEntered([]);
+}
+
 /** Keeps a `?code=` that is one of `codes` and removes it from the URL. Any other code is left alone. */
 async function redeem() {
   const url = new URL(window.location.href);
@@ -173,7 +179,8 @@ const primaryButton = "rounded-md bg-foreground px-3 py-1.5 font-medium text-bac
 
 /**
  * The "Have an access code?" button and the dialog where a visitor types a code.
- * Given the site's locked entries (the footer does), the dialog lists the ones the visitor's codes open.
+ * Given the site's locked entries (the footer does), the dialog lists the ones the visitor's codes open,
+ * and lets them forget their codes.
  */
 export function AccessCodeDialog({ lockedEntries = [] }: { lockedEntries?: readonly LockedEntry[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -184,6 +191,7 @@ export function AccessCodeDialog({ lockedEntries = [] }: { lockedEntries?: reado
   const hashes = useSyncExternalStore(subscribe, () => entered, () => null);
   const id = useId();
   const opened = hashes === null ? [] : lockedEntries.filter((e) => isUnlocked(e, hashes, today()));
+  const held = hashes?.filter((h) => codeStatus(h, today()) === "valid").length ?? 0;
   const close = () => dialog.current?.close();
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -199,6 +207,12 @@ export function AccessCodeDialog({ lockedEntries = [] }: { lockedEntries?: reado
     form.current?.reset();
     setProblem(undefined);
     setAdding(false);
+  }
+
+  // Close first, so a page that locks again shows its notice alone and not under this dialog.
+  function forget() {
+    close();
+    forgetCodes();
   }
 
   return (
@@ -227,13 +241,18 @@ export function AccessCodeDialog({ lockedEntries = [] }: { lockedEntries?: reado
                 </li>
               ))}
             </ul>
-            <div className="mt-6 flex justify-end gap-2 text-sm">
-              <button type="button" onClick={() => setAdding(true)} className={textButton}>
-                Add a code
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-2 text-sm">
+              <button type="button" onClick={forget} className={`-ml-3 ${textButton}`}>
+                {held > 1 ? "Forget codes" : "Forget code"}
               </button>
-              <button type="button" onClick={close} className={primaryButton}>
-                Close
-              </button>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setAdding(true)} className={textButton}>
+                  Add a code
+                </button>
+                <button type="button" onClick={close} className={primaryButton}>
+                  Close
+                </button>
+              </div>
             </div>
           </>
         ) : (
