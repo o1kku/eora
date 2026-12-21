@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AccessGate } from "@/components/access-gate";
 import { formatDate } from "@/components/entry-list";
+import { ProjectFacts } from "@/components/project-meta";
 import { checkCodes, get, getAll, type Kind } from "@/lib/content";
 import { shareImage } from "@/lib/share-image";
 import { site } from "@/lib/site";
@@ -47,6 +48,7 @@ export function entryRoute(kind: Kind) {
             <time dateTime={meta.date} className="mt-2 block text-sm text-muted tabular-nums">
               {formatDate(meta.date)}
             </time>
+            {entry.kind === "projects" && <ProjectFacts meta={entry.meta} />}
           </header>
           <div className="prose prose-stone max-w-none dark:prose-invert prose-a:text-accent prose-code:before:content-none prose-code:after:content-none">
             {locked ? (
