@@ -50,7 +50,7 @@ export function entryRoute(kind: Kind) {
             </time>
             {entry.kind === "projects" && <ProjectFacts meta={entry.meta} />}
           </header>
-          <div className="prose prose-stone max-w-none dark:prose-invert prose-a:text-accent prose-code:before:content-none prose-code:after:content-none">
+          <div lang={entry.lang} className="prose prose-stone max-w-none dark:prose-invert prose-a:text-accent prose-code:before:content-none prose-code:after:content-none">
             {locked ? (
               <AccessGate kind={kind} slug={slug}>
                 <Content />
