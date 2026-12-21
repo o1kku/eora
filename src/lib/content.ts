@@ -31,6 +31,9 @@ export type ProjectMeta = Meta & {
 
 type MetaOf = { writing: Meta; projects: ProjectMeta };
 
+/** A section heading in an entry's body; `id` is the heading's id on the page, so `#${id}` jumps to it. */
+export type Heading = { depth: 2 | 3; id: string; text: string };
+
 /** An entry of kind K. Plain `Entry` is the union over kinds, so checking `kind` narrows `meta`. */
 export type Entry<K extends Kind = Kind> = {
   [P in K]: {
@@ -40,6 +43,9 @@ export type Entry<K extends Kind = Kind> = {
     /** The body needs an access code; the header is always public. */
     locked: boolean;
     Content: MDXContent;
+    /** Minutes the body takes to read, at least 1. src/lib/remark-reading.mjs computes it and `headings` from the body. */
+    readingMinutes: number;
+    headings: Heading[];
   };
 }[K];
 
@@ -124,7 +130,8 @@ const parseMetaOf: { [K in Kind]: (raw: unknown, file: string) => MetaOf[K] } = 
 async function load<K extends Kind>(kind: K, slug: string): Promise<Entry<K>> {
   const mod = await import(`@/content/${kind}/${slug}.mdx`);
   const meta = parseMetaOf[kind](mod.meta, `src/content/${kind}/${slug}.mdx`);
-  return { kind, slug, meta, locked: meta.locked ?? lockedByDefault[kind], Content: mod.default } as Entry<K>;
+  const { minutes: readingMinutes, headings } = mod.reading;
+  return { kind, slug, meta, locked: meta.locked ?? lockedByDefault[kind], Content: mod.default, readingMinutes, headings } as Entry<K>;
 }
 
 /** All published entries of a kind, newest first. */
