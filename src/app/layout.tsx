@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AccessCodeDialog, RedeemCode } from "@/components/access-gate";
 import { SiteNav } from "@/components/site-nav";
+import { ThemePicker } from "@/components/theme-picker";
 import { site } from "@/lib/site";
 import { themeScript } from "@/lib/theme";
 import "./globals.css";
@@ -55,7 +56,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 ))}
               </ul>
             </div>
-            <AccessCodeDialog />
+            <div className="flex flex-col items-start gap-3 sm:items-end">
+              <ThemePicker />
+              <AccessCodeDialog />
+            </div>
           </div>
         </footer>
         <RedeemCode />
