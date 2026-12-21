@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AccessGate } from "@/components/access-gate";
 import { formatDate } from "@/components/entry-list";
+import { EntryPager } from "@/components/entry-pager";
 import { ProjectFacts } from "@/components/project-meta";
 import { TableOfContents } from "@/components/table-of-contents";
 import { checkCodes, get, getAll, type Kind } from "@/lib/content";
@@ -68,6 +69,7 @@ export function entryRoute(kind: Kind) {
             )}
           </div>
         </article>
+        <EntryPager kind={kind} slug={slug} />
       </main>
     );
   }

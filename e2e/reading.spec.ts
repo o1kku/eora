@@ -57,3 +57,39 @@ test("a locked post does not show its table of contents to a visitor without a c
   await expect(contents(page)).toHaveCount(0);
   await expect(page.getByText("A smaller heading")).toHaveCount(0);
 });
+
+// A list is newest first: Previous links to the entry below this one in the list, and Next to the one above.
+for (const kind of ["writing", "projects"]) {
+  test(`each ${kind} page links to the ${kind} entries just before and after it in date order`, async ({ page }) => {
+    await page.goto(`/${kind}`);
+    const listed = await page
+      .getByRole("main")
+      .locator(`a[href^="/${kind}/"]`)
+      .evaluateAll((links) =>
+        links.map((a) => ({
+          href: a.getAttribute("href")!,
+          title: a.textContent!,
+          date: a.closest("li")!.querySelector("time")!.dateTime,
+        })),
+      );
+    expect(listed.length).toBeGreaterThan(1);
+    expect(listed.map((e) => e.date)).toEqual(listed.map((e) => e.date).sort().reverse());
+
+    for (const [i, { href }] of listed.entries()) {
+      await page.goto(href);
+      const pager = page.getByRole("navigation", { name: "Previous and next" });
+      for (const [name, neighbor] of [
+        [/^Previous/, listed[i + 1]],
+        [/^Next/, listed[i - 1]],
+      ] as const) {
+        const link = pager.getByRole("link", { name });
+        if (neighbor) {
+          await expect(link).toHaveAttribute("href", neighbor.href);
+          await expect(link).toContainText(neighbor.title);
+        } else {
+          await expect(link).toHaveCount(0);
+        }
+      }
+    }
+  });
+}
