@@ -34,10 +34,24 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-6 py-10 sm:py-16">
           <SiteNav />
           {children}
-          <footer className="mt-auto pt-16 text-right text-xs">
-            <AccessCodeDialog />
-          </footer>
         </div>
+        <footer className="bg-footer">
+          <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-8 text-sm text-muted">
+            <div>
+              <p>Oliver Ekman - eora.fi</p>
+              <ul id="contact" aria-label="Contact" className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                {site.contact.map(({ label, href }) => (
+                  <li key={href}>
+                    <a href={href} className="hover:text-foreground hover:underline underline-offset-4">
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <AccessCodeDialog />
+          </div>
+        </footer>
         <RedeemCode />
       </body>
     </html>
