@@ -1,7 +1,12 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // The language a screen reader or the browser uses for an element: that of its nearest ancestor with a lang attribute.
 const langOf = (el: Locator) => el.evaluate((e) => e.closest("[lang]")?.getAttribute("lang"));
+
+// src/content/writing/christmas-letter-2026.mdx is the one entry with `lang: "fi"`; its title is English.
+const FINNISH_TITLE = "Merry Christmas 2026";
+const itemTitled = (page: Page, title: string) =>
+  page.getByRole("main").getByRole("listitem").filter({ has: page.getByRole("link", { name: title }) });
 
 test("a Finnish entry marks its body Finnish and keeps its header and the no-access notice English", async ({ page }) => {
   await page.goto("/writing/christmas-letter-2026");
@@ -18,3 +23,13 @@ test("an entry with no lang has an English body", async ({ page }) => {
   await expect(body).toBeVisible();
   expect(await langOf(body)).toBe("en");
 });
+
+for (const path of ["/", "/writing"]) {
+  test(`${path} labels the Finnish entry, and no English one`, async ({ page }) => {
+    await page.goto(path);
+    const finnish = itemTitled(page, FINNISH_TITLE);
+    await expect(finnish.getByText("FI", { exact: true })).toBeVisible();
+    await expect(finnish).toContainText("In Finnish"); // the label's name for screen readers
+    await expect(itemTitled(page, "Hello").getByText(/^(EN|FI)$/)).toHaveCount(0);
+  });
+}
