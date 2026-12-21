@@ -1,0 +1,27 @@
+export const meta = {
+  title: "ChessRobot",
+  date: "2026-04-12",
+  summary: "An unfinished group project for a robot shaped like a tower crane that moves chess pieces with an electromagnet.",
+};
+
+ChessRobot is a group project to build a robot that moves the pieces on a real chess board. It is unfinished. The work ran from March to April 2026. The code and the circuit board design are on [GitHub](https://github.com/o1kku/ChessRobot).
+
+I made the software and the PCB model.
+
+## The design
+
+The robot is shaped like a tower crane. A servo turns the arm, one stepper motor sets how far out it reaches, and a second stepper motor raises and lowers it. The servo angle picks the column of the board, A to H, and the reach picks the row, 1 to 8. To lift a piece, the robot lowers over its square and turns on an electromagnet. For a capture, it first carries the captured piece to a bin off the board.
+
+Each axis has a limit switch. Before it moves, the robot drives each axis into its switch to find a known zero position. A Raspberry Pi 5 runs the Python code, which drives the parts through the gpiozero library.
+
+## What is built
+
+The main branch has a Python class for each part. One drives a 28BYJ-48 stepper motor through a ULN2003 driver, one reads a KW12-3 limit switch, and one switches the electromagnet through a MOSFET. Each class falls back to a mock mode when gpiozero is missing, so the code also runs on a computer without the hardware.
+
+The `feature/robot` branch adds a servo class, pytest tests for the four part classes, and the outline of the controller that moves pieces. The controller's methods, such as `move_piece` and `capture_piece`, are still empty. Its board measurements are zero placeholders that wait for calibration.
+
+The PCB model is a KiCad schematic and board layout on the `feature/PCB` branch. The schematic connects the Raspberry Pi to the two stepper motors, an MG996R servo, the three limit switches and the electromagnet, which an N-channel MOSFET switches. The parts are placed on the board layout, but no traces are routed.
+
+{/* TODO: Who else was in the group, and what each person built. */}
+
+{/* TODO: Why you started the project, why it stopped, and what you learned. */}

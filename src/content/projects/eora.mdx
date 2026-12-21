@@ -1,0 +1,33 @@
+export const meta = {
+  title: "eora.fi",
+  date: "2026-12-04",
+  summary: "The site you are reading, built with Next.js and served by Cloudflare.",
+};
+
+{/* TODO: why the owner built the site and what it is for. */}
+
+eora.fi is this site. It holds writings and projects, and each one has a page of its own. The repo started on 7 August 2026 as a `create-next-app` scaffold. Work on the site itself began on 4 December 2026.
+
+## How it is built
+
+The site is a Next.js 16 app with React 19 and Tailwind CSS 4. Next builds it as a static export. Every page is a plain file in `out/`, and no server runs code when a visitor opens one.
+
+Each post and project is an MDX file in `src/content/`. The file exports a `meta` object with its title, date and summary, and its body is Markdown that can hold React components. One module, `src/lib/content.ts`, reads the files. A missing title or an impossible date fails the build and names the file. The build also writes an RSS feed, a sitemap and share images.
+
+## How a change reaches the site
+
+Cloudflare Workers serves the files in `out/` as static assets, with no Worker script. Workers Builds builds the site from GitHub. The `main` branch is production at eora.fi. Every other branch gets a preview URL, and the preview of `dev` is staging.
+
+Each change starts on a branch cut from `dev` and goes into `dev` through a pull request. A release is a pull request from `dev` into `main`. A GitHub ruleset requires a pull request and a passing `check` job on both branches. The job runs `npm run check`: lint, type checks, script tests, the build, and Playwright tests. The Playwright tests run against the built site served by `wrangler dev`, which handles the files the way Cloudflare does. A Husky pre-commit hook runs the same command and refuses commits on `main` and `dev`.
+
+Most commits are co-authored by Claude, an AI model. `AGENTS.md` holds the rules Claude follows in this repo.
+
+{/* TODO: the owner's role. What they decide, write and review. */}
+
+## Access codes
+
+Posts and projects are locked by default, and this entry is one of them. A locked page always shows its title and date. Its body shows only when the visitor has a code that grants that entry. A code comes as a link with `?code=`, or the visitor types it into **Have an access code?** in the footer.
+
+The repo stores only the SHA-256 hash of each code, with a neutral note, what the code grants and an optional last day. The browser hashes the code, compares it with the list and keeps the hash in `localStorage`. Deleting a hash from the list revokes the code at the next deploy.
+
+{/* TODO: who gets a code, and why the owner locks entries. */}

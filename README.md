@@ -66,6 +66,31 @@ The visitor's browser keeps the hashes of the codes they used. To revoke a code,
 
 The codes with an `e2e:` note are for the tests, and anyone can read their plaintext in `e2e/access.spec.ts`. Never let one unlock a real locked entry.
 
+## Project fields
+
+A project's `meta` can also have these fields. Each one is optional.
+
+```js
+export const meta = {
+  title: "A project",
+  date: "2026-12-10",
+  summary: "One line.",
+  role: "Solo developer",
+  stack: ["Next.js", "TypeScript"],
+  year: 2024,
+  links: { repo: "https://github.com/you/a-project", demo: "https://a-project.example" },
+  cover: { src: "/covers/a-project.png", alt: "The app's home screen" },
+};
+```
+
+- `year` is the year you made the project. `date` is the day its page went up, and the lists sort by `date`.
+- `links` takes `repo`, `demo`, or both, as full `https://` URLs.
+- Put the cover image in `public/covers/`. Its `src` is the path from `public/`, so `public/covers/a-project.png` is `/covers/a-project.png`. The image is shown as it is, cropped to 16:9, so export it at that ratio and about 1280 pixels wide.
+
+`/projects` shows each project as a card with its cover, role, stack and links. The project's page shows the role, year, stack, links and cover above the body. These fields are public, like the title, so a locked project still shows them.
+
+The build fails and names the file if a field has the wrong type, a link is not an `http` or `https` URL, or the cover file is missing.
+
 ## Issues
 
 Every issue starts from one of four forms: Feature, Bug, Critical fix or Content. Each form sets its own label and title prefix.

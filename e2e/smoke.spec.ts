@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // Every public page: it loads, shows its heading, and logs no errors.
 const pages: { path: string; h1: string; title: string }[] = [
@@ -39,6 +39,48 @@ for (const { list, path, title } of entries) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   });
 }
+
+// The optional project fields set in src/content/projects/example.mdx.
+const example = {
+  role: "Solo developer",
+  stack: ["Next.js", "MDX", "Tailwind CSS"],
+  cover: "Two overlapping amber circles beside gray bars, a placeholder cover",
+  links: { Repo: "https://example.com/repo", "Live demo": "https://example.com/demo" },
+};
+
+// True once the image has loaded: a src that 404s still lays out a box, but has no pixels.
+const loaded = (img: Locator) => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0);
+
+test("/projects shows a project as a card with its cover and links", async ({ page }) => {
+  await page.goto("/projects");
+  const card = page
+    .getByRole("main")
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("link", { name: "Example project" }) });
+  const cover = card.getByRole("img", { name: example.cover });
+  await expect(cover).toBeVisible();
+  await expect.poll(() => loaded(cover)).toBe(true);
+  await expect(card).toContainText(example.role);
+  await expect(card.getByRole("listitem").filter({ hasNot: page.getByRole("link") })).toHaveText(example.stack);
+  for (const [name, href] of Object.entries(example.links)) {
+    const link = card.getByRole("link", { name, exact: true });
+    await expect(link).toHaveAttribute("href", href);
+    await link.click({ trial: true }); // fails if the title link, which covers the card, is on top of it
+  }
+});
+
+test("a project's page shows its role, year, stack, links and cover", async ({ page }) => {
+  await page.goto("/projects/example");
+  const fact = (n: number) => page.getByRole("definition").nth(n);
+  await expect(page.getByRole("term")).toHaveText(["Role", "Year", "Stack", "Links"]);
+  await expect(fact(0)).toHaveText(example.role);
+  await expect(fact(1)).toHaveText("2026");
+  await expect(fact(2).getByRole("listitem")).toHaveText(example.stack);
+  for (const [name, href] of Object.entries(example.links)) {
+    await expect(fact(3).getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
+  }
+  await expect.poll(() => loaded(page.getByRole("img", { name: example.cover }))).toBe(true);
+});
 
 const nav = (page: Page) => page.getByRole("navigation");
 
