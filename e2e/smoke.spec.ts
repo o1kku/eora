@@ -69,6 +69,19 @@ test("/projects shows a project as a card with its cover and links", async ({ pa
   }
 });
 
+test("a project's page shows its role, year, stack, links and cover", async ({ page }) => {
+  await page.goto("/projects/example");
+  const fact = (n: number) => page.getByRole("definition").nth(n);
+  await expect(page.getByRole("term")).toHaveText(["Role", "Year", "Stack", "Links"]);
+  await expect(fact(0)).toHaveText(example.role);
+  await expect(fact(1)).toHaveText("2026");
+  await expect(fact(2).getByRole("listitem")).toHaveText(example.stack);
+  for (const [name, href] of Object.entries(example.links)) {
+    await expect(fact(3).getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
+  }
+  await expect.poll(() => loaded(page.getByRole("img", { name: example.cover }))).toBe(true);
+});
+
 const nav = (page: Page) => page.getByRole("navigation");
 
 test("the nav links Home, Projects, Writings and Contact, and Home goes to the front page", async ({ page }) => {

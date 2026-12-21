@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Fragment } from "react";
 import { formatDate } from "@/components/entry-list";
 import type { Entry, ProjectMeta } from "@/lib/content";
 
@@ -77,5 +78,31 @@ export function ProjectCards({ projects }: { projects: Entry<"projects">[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The facts a project page shows under its title: those of role, year, stack and links that it has, then its cover. */
+export function ProjectFacts({ meta }: { meta: ProjectMeta }) {
+  const facts = [
+    { term: "Role", value: meta.role },
+    { term: "Year", value: meta.year },
+    { term: "Stack", value: meta.stack && <Stack stack={meta.stack} /> },
+    { term: "Links", value: meta.links && <Links links={meta.links} /> },
+  ].filter((f) => f.value);
+
+  return (
+    <>
+      {facts.length > 0 && (
+        <dl className="mt-6 grid grid-cols-[auto_1fr] items-baseline gap-x-6 gap-y-2 text-sm">
+          {facts.map(({ term, value }) => (
+            <Fragment key={term}>
+              <dt className="text-muted">{term}</dt>
+              <dd>{value}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      )}
+      {meta.cover && <Cover cover={meta.cover} className="mt-8 overflow-hidden rounded-lg" />}
+    </>
   );
 }
