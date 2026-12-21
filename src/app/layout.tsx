@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AccessCodeDialog, RedeemCode } from "@/components/access-gate";
 import { SiteNav } from "@/components/site-nav";
+import { lockedEntries } from "@/lib/locked-entries";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
@@ -49,7 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 ))}
               </ul>
             </div>
-            <AccessCodeDialog />
+            <AccessCodeDialog lockedEntries={await lockedEntries()} />
           </div>
         </footer>
         <RedeemCode />

@@ -82,21 +82,37 @@ async function typeCode(page: Page, scope: Locator, code: string) {
   return dialog;
 }
 
-test("a code typed in the footer form unlocks pages", async ({ page }) => {
-  await page.goto("/");
-  const footer = page.getByRole("contentinfo");
-  const dialog = page.getByRole("dialog", { name: "Enter an access code" });
-  // No notice to wait for here: retry the click until React has hydrated the button.
+// The footer's code dialog: its name is "Enter an access code" while it shows the form,
+// and "Unlocked for you" while it lists what the visitor's codes open.
+const codeForm = (page: Page) => page.getByRole("dialog", { name: "Enter an access code" });
+const unlocked = (page: Page) => page.getByRole("dialog", { name: "Unlocked for you" });
+
+// No notice to wait for on a page the visitor can read: retry the click until React has hydrated the button.
+async function openFooterDialog(page: Page) {
   await expect(async () => {
-    await footer.getByRole("button", { name: "Have an access code?" }).click();
-    await expect(dialog).toBeVisible({ timeout: 500 });
+    await page.getByRole("contentinfo").getByRole("button", { name: "Have an access code?" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible({ timeout: 500 });
   }).toPass();
-  await expect(footer.getByRole("button", { name: "Have an access code?" })).toHaveCSS("cursor", "pointer");
-  await expect(dialog.getByRole("button", { name: "Unlock" })).toHaveCSS("cursor", "pointer");
-  await dialog.getByLabel("Access code").fill(exampleCode);
-  await dialog.getByRole("button", { name: "Unlock" }).click();
-  await expect(dialog).toBeHidden();
-  await page.goto("/projects/example");
+}
+
+test("a code typed in the footer form lists exactly the entries it opened, which link to their pages", async ({ page }) => {
+  await page.goto("/");
+  await openFooterDialog(page);
+  await expect(page.getByRole("contentinfo").getByRole("button", { name: "Have an access code?" })).toHaveCSS("cursor", "pointer");
+  await expect(codeForm(page).getByRole("button", { name: "Unlock" })).toHaveCSS("cursor", "pointer");
+  await codeForm(page).getByLabel("Access code").fill(exampleCode);
+  await codeForm(page).getByRole("button", { name: "Unlock" }).click();
+  await expect(unlocked(page).getByRole("link")).toHaveText(["Example project"]);
+  await expect(unlocked(page)).not.toContainText("e2e"); // a code's note is for the owner only
+
+  await unlocked(page).getByRole("button", { name: "Add a code" }).click();
+  await codeForm(page).getByLabel("Access code").fill(writingCode);
+  await codeForm(page).getByRole("button", { name: "Unlock" }).click();
+  await expect(unlocked(page).getByRole("link")).toHaveText(["Example project", "Hello"]);
+
+  await unlocked(page).getByRole("link", { name: "Example project" }).click();
+  await expect(page).toHaveURL("/projects/example");
+  await expect(unlocked(page)).toBeHidden();
   await expect(exampleBody(page)).toBeVisible();
 });
 
