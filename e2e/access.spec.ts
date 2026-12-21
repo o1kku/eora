@@ -91,6 +91,8 @@ test("a code typed in the footer form unlocks pages", async ({ page }) => {
     await footer.getByRole("button", { name: "Have an access code?" }).click();
     await expect(dialog).toBeVisible({ timeout: 500 });
   }).toPass();
+  await expect(footer.getByRole("button", { name: "Have an access code?" })).toHaveCSS("cursor", "pointer");
+  await expect(dialog.getByRole("button", { name: "Unlock" })).toHaveCSS("cursor", "pointer");
   await dialog.getByLabel("Access code").fill(exampleCode);
   await dialog.getByRole("button", { name: "Unlock" }).click();
   await expect(dialog).toBeHidden();
