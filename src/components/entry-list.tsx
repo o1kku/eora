@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TagList } from "@/components/tag-list";
 import type { Entry } from "@/lib/content";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -20,6 +21,7 @@ export function EntryList({ entries, href }: { entries: Entry[]; href: (slug: st
             {meta.title}
           </Link>
           {meta.summary && <p className="mt-1 text-muted">{meta.summary}</p>}
+          {meta.tags && <TagList tags={meta.tags} className="mt-2" />}
         </li>
       ))}
     </ul>

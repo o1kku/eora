@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
 import { formatDate } from "@/components/entry-list";
+import { TagList } from "@/components/tag-list";
 import type { Entry, ProjectMeta } from "@/lib/content";
 
 const linkLabels: Record<keyof NonNullable<ProjectMeta["links"]>, string> = { repo: "Repo", demo: "Live demo" };
@@ -68,6 +69,7 @@ export function ProjectCards({ projects }: { projects: Entry<"projects">[] }) {
               {meta.role && <p className="text-sm text-muted">{meta.role}</p>}
             </div>
             {meta.summary && <p className="text-muted">{meta.summary}</p>}
+            {meta.tags && <TagList tags={meta.tags} />}
             {meta.stack && <Stack stack={meta.stack} />}
             {meta.links && (
               <div className="mt-auto pt-1 text-sm">

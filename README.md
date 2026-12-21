@@ -91,6 +91,14 @@ export const meta = {
 
 The build fails and names the file if a field has the wrong type, a link is not an `http` or `https` URL, or the cover file is missing.
 
+## Tags
+
+A post or a project can have tags, such as `tags: ["web", "hardware"]` in its `meta`. A tag is lowercase words joined by hyphens, such as `game-dev`.
+
+Each tag gets a page at `/tags/<tag>` that lists every project and post with that tag. The lists, the front page and each entry page show an entry's tags as links to those pages. Tags are public, like the title, so a locked entry still shows them.
+
+The build fails and names the file if `tags` is empty, holds a tag that is not lowercase words joined by hyphens, or lists a tag twice.
+
 ## Issues
 
 Every issue starts from one of four forms: Feature, Bug, Critical fix or Content. Each form sets its own label and title prefix.
