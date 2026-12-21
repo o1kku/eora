@@ -23,3 +23,11 @@ export const meta = { title: "Hello", date: "2026-12-04" };
 ```
 
 This section makes the post long enough to check that. With it, the body has more than 220 words, so the lists say that this post takes two minutes to read, and the example project, which is shorter, takes one, and `e2e/reading.spec.ts` checks both numbers. The time comes from the body itself, so it stays right when an entry changes, and no one has to remember to update a number in `meta`. A locked entry shows its reading time in the lists too, like its title and date, so a visitor can see how long it is before they ask for a code.
+
+## Table of contents
+
+A post with three or more sections, like this one, opens with a list of them under Contents, and each item jumps to its section. A shorter post goes without: with one or two sections, a reader sees its whole shape at a glance.
+
+### A smaller heading
+
+An h3 heading shows in the list too, indented under its section. Deeper headings do not.
