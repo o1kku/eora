@@ -1,0 +1,25 @@
+export const meta = {
+  title: "Rungame",
+  date: "2025-12-02",
+  summary: "A course group project: a C++ desktop app that draws runners' GPS routes on a map and ranks them on a distance leaderboard.",
+};
+
+Rungame is a group project for the course Software Design. It is a desktop app written in C++, made between late October and early December 2025. The code is on [GitHub](https://github.com/NicolasKivela/rungame).
+
+## What it does
+
+Rungame tries to make running more motivating by turning it into a game. It reads runs from GPX files, one folder per runner, and draws the routes on an OpenStreetMap map. You drag the map to move it and scroll to zoom. A button switches the time period between Day, Week, Month, Year and Lifetime, and the map shows only the runs from that period.
+
+A leaderboard ranks the runners. A run scores one point per metre, measured between its GPS points with the haversine formula, and a runner's score is the sum of their runs. The list can be sorted by score or by name.
+
+The app uses SFML for the window and the drawing, C++ Requests to fetch map tiles, SQLiteCpp for the database and TinyXML-2 to read GPX files.
+
+## My part: the database
+
+I made the database and its interface. The data lives in a local SQLite file with four tables: User, Route, Coord and Is_friend. A route belongs to a user and has a start time and a score. Its GPS points are rows in Coord, each with a time, a longitude and a latitude. Is_friend links two users for a friends feature, but nothing uses it yet.
+
+The rest of the program reaches the data only through one C++ class, `Database`. It creates the tables when the file is opened. Its methods insert users, routes and GPS points, store a route's score, generate new ids and look up a user by name. They also return a user's route count and total score, a user's routes within a date range, and a route's GPS points in time order. The GPX reader writes runs through this class, the route drawing reads them, and the leaderboard reads routes and writes their scores back.
+
+{/* TODO: Who you made it with, how the team split the work, and why you took the database. */}
+
+{/* TODO: What you learned, from the course and from the project. */}
