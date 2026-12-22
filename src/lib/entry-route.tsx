@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AccessGate } from "@/components/access-gate";
 import { formatDate } from "@/components/entry-list";
+import { EntryPager } from "@/components/entry-pager";
 import { ProjectFacts } from "@/components/project-meta";
+import { TableOfContents } from "@/components/table-of-contents";
 import { checkCodes, get, getAll, type Kind } from "@/lib/content";
 import { shareImage } from "@/lib/share-image";
 import { site } from "@/lib/site";
@@ -38,7 +40,14 @@ export function entryRoute(kind: Kind) {
   async function Page({ params }: Props) {
     const entry = await get(kind, (await params).slug);
     if (!entry) notFound();
-    const { slug, meta, locked, Content } = entry;
+    const { slug, meta, locked, Content, headings } = entry;
+    // The table of contents names the body's sections, so it is part of the body: a locked entry shows it only with access.
+    const body = (
+      <>
+        <TableOfContents headings={headings} />
+        <Content />
+      </>
+    );
 
     return (
       <main>
@@ -50,16 +59,17 @@ export function entryRoute(kind: Kind) {
             </time>
             {entry.kind === "projects" && <ProjectFacts meta={entry.meta} />}
           </header>
-          <div className="prose prose-stone max-w-none dark:prose-invert prose-a:text-accent prose-code:before:content-none prose-code:after:content-none">
+          <div className="prose prose-stone max-w-none dark:prose-invert prose-a:text-accent prose-code:before:content-none prose-code:after:content-none prose-headings:scroll-mt-20">
             {locked ? (
               <AccessGate kind={kind} slug={slug}>
-                <Content />
+                {body}
               </AccessGate>
             ) : (
-              <Content />
+              body
             )}
           </div>
         </article>
+        <EntryPager kind={kind} slug={slug} />
       </main>
     );
   }

@@ -82,7 +82,7 @@ test("a project's page shows its role, year, stack, links and cover", async ({ p
   await expect.poll(() => loaded(page.getByRole("img", { name: example.cover }))).toBe(true);
 });
 
-const nav = (page: Page) => page.getByRole("navigation");
+const nav = (page: Page) => page.getByRole("navigation", { name: "Site" });
 
 test("the nav links Home, Projects, Writings and Contact, and Home goes to the front page", async ({ page }) => {
   await page.goto("/writing");
