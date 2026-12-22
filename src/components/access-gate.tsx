@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { codeStatus, hashCode, isUnlocked, type CodeStatus } from "@/lib/access";
 import type { Kind } from "@/lib/content";
+import type { LockedEntry } from "@/lib/locked-entries";
 
 const STORAGE_KEY = "eora:codes";
 
@@ -54,6 +55,12 @@ export async function enterCode(code: string): Promise<CodeStatus> {
   return status;
 }
 
+/** Forgets every code this visitor entered, so each locked entry locks again. Running it twice changes nothing. */
+function forgetCodes() {
+  writeStorage([]);
+  setEntered([]);
+}
+
 /** Keeps a `?code=` that is one of `codes` and removes it from the URL. Any other code is left alone. */
 async function redeem() {
   const url = new URL(window.location.href);
@@ -87,6 +94,30 @@ export function AccessGate({ kind, slug, children }: { kind: Kind; slug: string;
   if (access === "granted") return children;
   if (access === "denied") return <NoAccess kind={kind} />;
   return null;
+}
+
+/**
+ * A padlock beside a locked entry in a list. It opens once this visitor's codes unlock the entry,
+ * so the list itself shows what they can read.
+ */
+export function LockIcon({ kind, slug }: { kind: Kind; slug: string }) {
+  const open = useSyncExternalStore(subscribe, () => accessTo({ kind, slug }) === "granted", () => false);
+  return (
+    <svg
+      role="img"
+      aria-label={open ? "Unlocked" : "Locked"}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`ml-1.5 inline-block size-[0.85em] align-[-0.05em] ${open ? "text-accent" : "text-muted"}`}
+    >
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d={open ? "M8 11V7a4 4 0 0 1 7.75-1.4" : "M8 11V7a4 4 0 0 1 8 0v4"} />
+    </svg>
+  );
 }
 
 function NoAccess({ kind }: { kind: Kind }) {
@@ -140,23 +171,48 @@ const problems: Record<Exclude<CodeStatus, "valid">, string> = {
   expired: "That code has expired.",
 };
 
-/** The footer's "Have an access code?" button and the dialog where a visitor types a code. */
-export function AccessCodeDialog() {
+// Module-level, so React calls it when the element mounts and not again on every render.
+const focusOnMount = (el: HTMLElement | null) => el?.focus();
+
+const textButton = "rounded-md px-3 py-1.5 text-muted hover:text-foreground";
+const primaryButton = "rounded-md bg-foreground px-3 py-1.5 font-medium text-background";
+
+/**
+ * The "Have an access code?" button and the dialog where a visitor types a code.
+ * Given the site's locked entries (the footer does), the dialog lists the ones the visitor's codes open,
+ * and lets them forget their codes.
+ */
+export function AccessCodeDialog({ lockedEntries = [] }: { lockedEntries?: readonly LockedEntry[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const [problem, setProblem] = useState<keyof typeof problems>();
+  // The visitor asked for the form to type another code while their codes open something.
+  const [adding, setAdding] = useState(false);
+  const hashes = useSyncExternalStore(subscribe, () => entered, () => null);
   const id = useId();
+  const opened = hashes === null ? [] : lockedEntries.filter((e) => isUnlocked(e, hashes, today()));
+  const held = hashes?.filter((h) => codeStatus(h, today()) === "valid").length ?? 0;
+  const close = () => dialog.current?.close();
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const status = await enterCode(String(new FormData(e.currentTarget).get("code")).trim());
-    if (status === "valid") dialog.current?.close();
-    else setProblem(status);
+    if (status !== "valid") return setProblem(status);
+    // Stay open to show what the code opened. With nothing to show, the code has done its work.
+    if (lockedEntries.some((entry) => accessTo(entry) === "granted")) reset();
+    else close();
   }
 
   function reset() {
     form.current?.reset();
     setProblem(undefined);
+    setAdding(false);
+  }
+
+  // Close first, so a page that locks again shows its notice alone and not under this dialog.
+  function forget() {
+    close();
+    forgetCodes();
   }
 
   return (
@@ -170,43 +226,71 @@ export function AccessCodeDialog() {
         onClose={reset}
         className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-lg border border-muted/30 bg-background p-6 text-foreground shadow-lg backdrop:bg-black/50"
       >
-        <form ref={form} onSubmit={submit}>
-          <h2 id={`${id}-title`} className="font-semibold tracking-tight">
-            Enter an access code
-          </h2>
-          <label htmlFor={`${id}-code`} className="mt-4 block text-sm text-muted">
-            Access code
-          </label>
-          <input
-            id={`${id}-code`}
-            name="code"
-            required
-            autoComplete="off"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            aria-invalid={problem !== undefined}
-            aria-describedby={problem && `${id}-problem`}
-            className="mt-1 w-full rounded-md border border-muted/30 bg-transparent px-3 py-2 font-mono focus:border-foreground focus:outline-none"
-          />
-          {problem && (
-            <p id={`${id}-problem`} role="alert" className="mt-2 text-sm text-accent">
-              {problems[problem]}
-            </p>
-          )}
-          <div className="mt-6 flex justify-end gap-2 text-sm">
-            <button
-              type="button"
-              onClick={() => dialog.current?.close()}
-              className="rounded-md px-3 py-1.5 text-muted hover:text-foreground"
-            >
-              Close
-            </button>
-            <button type="submit" className="rounded-md bg-foreground px-3 py-1.5 font-medium text-background">
-              Unlock
-            </button>
-          </div>
-        </form>
+        {opened.length > 0 && !adding ? (
+          <>
+            {/* Focused when it replaces the form, so focus stays in the dialog and a screen reader reads the new view. */}
+            <h2 id={`${id}-title`} ref={focusOnMount} tabIndex={-1} className="font-semibold tracking-tight focus:outline-none">
+              Unlocked for you
+            </h2>
+            <ul className="mt-4 space-y-2">
+              {opened.map(({ kind, slug, title }) => (
+                <li key={`${kind}/${slug}`}>
+                  <Link href={`/${kind}/${slug}`} onClick={close} className="font-medium text-accent underline underline-offset-4">
+                    {title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-2 text-sm">
+              <button type="button" onClick={forget} className={`-ml-3 ${textButton}`}>
+                {held > 1 ? "Forget codes" : "Forget code"}
+              </button>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setAdding(true)} className={textButton}>
+                  Add a code
+                </button>
+                <button type="button" onClick={close} className={primaryButton}>
+                  Close
+                </button>
+              </div>
+            </div>
+          </>
+        ) : (
+          <form ref={form} onSubmit={submit}>
+            <h2 id={`${id}-title`} className="font-semibold tracking-tight">
+              Enter an access code
+            </h2>
+            <label htmlFor={`${id}-code`} className="mt-4 block text-sm text-muted">
+              Access code
+            </label>
+            <input
+              id={`${id}-code`}
+              ref={focusOnMount}
+              name="code"
+              required
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              aria-invalid={problem !== undefined}
+              aria-describedby={problem && `${id}-problem`}
+              className="mt-1 w-full rounded-md border border-muted/30 bg-transparent px-3 py-2 font-mono focus:border-foreground focus:outline-none"
+            />
+            {problem && (
+              <p id={`${id}-problem`} role="alert" className="mt-2 text-sm text-accent">
+                {problems[problem]}
+              </p>
+            )}
+            <div className="mt-6 flex justify-end gap-2 text-sm">
+              <button type="button" onClick={close} className={textButton}>
+                Close
+              </button>
+              <button type="submit" className={primaryButton}>
+                Unlock
+              </button>
+            </div>
+          </form>
+        )}
       </dialog>
     </>
   );

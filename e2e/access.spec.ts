@@ -82,22 +82,72 @@ async function typeCode(page: Page, scope: Locator, code: string) {
   return dialog;
 }
 
-test("a code typed in the footer form unlocks pages", async ({ page }) => {
-  await page.goto("/");
-  const footer = page.getByRole("contentinfo");
-  const dialog = page.getByRole("dialog", { name: "Enter an access code" });
-  // No notice to wait for here: retry the click until React has hydrated the button.
+// The footer's code dialog: its name is "Enter an access code" while it shows the form,
+// and "Unlocked for you" while it lists what the visitor's codes open.
+const codeForm = (page: Page) => page.getByRole("dialog", { name: "Enter an access code" });
+const unlocked = (page: Page) => page.getByRole("dialog", { name: "Unlocked for you" });
+
+// No notice to wait for on a page the visitor can read: retry the click until React has hydrated the button.
+async function openFooterDialog(page: Page) {
   await expect(async () => {
-    await footer.getByRole("button", { name: "Have an access code?" }).click();
-    await expect(dialog).toBeVisible({ timeout: 500 });
+    await page.getByRole("contentinfo").getByRole("button", { name: "Have an access code?" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible({ timeout: 500 });
   }).toPass();
-  await expect(footer.getByRole("button", { name: "Have an access code?" })).toHaveCSS("cursor", "pointer");
-  await expect(dialog.getByRole("button", { name: "Unlock" })).toHaveCSS("cursor", "pointer");
-  await dialog.getByLabel("Access code").fill(exampleCode);
-  await dialog.getByRole("button", { name: "Unlock" }).click();
-  await expect(dialog).toBeHidden();
-  await page.goto("/projects/example");
+}
+
+test("a code typed in the footer form lists exactly the entries it opened, which link to their pages", async ({ page }) => {
+  await page.goto("/");
+  await openFooterDialog(page);
+  await expect(page.getByRole("contentinfo").getByRole("button", { name: "Have an access code?" })).toHaveCSS("cursor", "pointer");
+  await expect(codeForm(page).getByRole("button", { name: "Unlock" })).toHaveCSS("cursor", "pointer");
+  await codeForm(page).getByLabel("Access code").fill(exampleCode);
+  await codeForm(page).getByRole("button", { name: "Unlock" }).click();
+  await expect(unlocked(page).getByRole("link")).toHaveText(["Example project"]);
+  await expect(unlocked(page)).not.toContainText("e2e"); // a code's note is for the owner only
+
+  await unlocked(page).getByRole("button", { name: "Add a code" }).click();
+  await codeForm(page).getByLabel("Access code").fill(writingCode);
+  await codeForm(page).getByRole("button", { name: "Unlock" }).click();
+  await expect(unlocked(page).getByRole("link")).toHaveText(["Example project", "Hello"]);
+
+  await unlocked(page).getByRole("link", { name: "Example project" }).click();
+  await expect(page).toHaveURL("/projects/example");
+  await expect(unlocked(page)).toBeHidden();
   await expect(exampleBody(page)).toBeVisible();
+});
+
+test("forgetting the code locks the page again, also after a reload", async ({ page }) => {
+  await page.goto(`/projects/example?code=${exampleCode}`);
+  await expect(exampleBody(page)).toBeVisible();
+  await openFooterDialog(page);
+  await unlocked(page).getByRole("button", { name: "Forget code" }).click();
+  await expect(unlocked(page)).toBeHidden();
+  await expectNotice(page);
+  await expect(exampleBody(page)).toHaveCount(0);
+
+  await page.reload();
+  await expectNotice(page);
+  await expect(exampleBody(page)).toHaveCount(0);
+});
+
+// The item in the main list whose title links to `title`.
+const listed = (page: Page, title: string) =>
+  page.getByRole("main").getByRole("listitem").filter({ has: page.getByRole("link", { name: title, exact: true }) });
+const lock = (item: Locator, name: "Locked" | "Unlocked") => item.getByRole("img", { name, exact: true });
+
+test("a locked entry carries a lock in the lists, which opens once the visitor's code unlocks it", async ({ page }) => {
+  await page.goto("/projects");
+  await expect(lock(listed(page, "Example project"), "Locked")).toBeVisible();
+  await page.goto("/writing");
+  await expect(lock(listed(page, "Hello"), "Locked")).toBeVisible();
+
+  await page.goto(`/projects?code=${exampleCode}`);
+  await expect(lock(listed(page, "Example project"), "Unlocked")).toBeVisible();
+  // The front page lists both. The page renders every lock closed until it has read the visitor's codes,
+  // so the post's lock means something only once the project's lock has opened.
+  await page.goto("/");
+  await expect(lock(listed(page, "Example project"), "Unlocked")).toBeVisible();
+  await expect(lock(listed(page, "Hello"), "Locked")).toBeVisible();
 });
 
 test("a code typed in the no-access dialog unlocks the page in place and keeps it unlocked", async ({ page }) => {
