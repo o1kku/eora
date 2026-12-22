@@ -3,6 +3,8 @@ import { readdir } from "node:fs/promises";
 import path from "node:path";
 import type { MDXContent } from "mdx/types";
 import { codes, type Code } from "@/content/access";
+import { isLang, langs, type Lang } from "@/lib/lang";
+import { site } from "@/lib/site";
 
 export type Kind = "writing" | "projects";
 
@@ -15,6 +17,8 @@ export type Meta = {
   draft?: boolean;
   /** Whether the body needs an access code; overrides the kind's default in `lockedByDefault`. */
   locked?: boolean;
+  /** The language the body is written in, `site.lang` if unset. The title and summary count as the site's language, like the rest of the page. */
+  lang?: Lang;
 };
 
 /** A project's `meta`: the shared fields, plus optional facts that its card and page header show. */
@@ -39,6 +43,8 @@ export type Entry<K extends Kind = Kind> = {
     meta: MetaOf[P];
     /** The body needs an access code; the header is always public. */
     locked: boolean;
+    /** The language the body is written in. */
+    lang: Lang;
     Content: MDXContent;
   };
 }[K];
@@ -76,6 +82,7 @@ function parseMeta(raw: unknown, file: string): Meta {
   if (typeof m.date !== "string" || !isIsoDate(m.date)) fail("`meta.date` must be a real date in YYYY-MM-DD form");
   if (m.draft !== undefined && typeof m.draft !== "boolean") fail("`meta.draft` must be a boolean");
   if (m.locked !== undefined && typeof m.locked !== "boolean") fail("`meta.locked` must be a boolean");
+  if (m.lang !== undefined && !isLang(m.lang)) fail(`\`meta.lang\` must be one of ${Object.keys(langs).map((l) => `"${l}"`).join(", ")}`);
   return m as Meta;
 }
 
@@ -124,7 +131,7 @@ const parseMetaOf: { [K in Kind]: (raw: unknown, file: string) => MetaOf[K] } = 
 async function load<K extends Kind>(kind: K, slug: string): Promise<Entry<K>> {
   const mod = await import(`@/content/${kind}/${slug}.mdx`);
   const meta = parseMetaOf[kind](mod.meta, `src/content/${kind}/${slug}.mdx`);
-  return { kind, slug, meta, locked: meta.locked ?? lockedByDefault[kind], Content: mod.default } as Entry<K>;
+  return { kind, slug, meta, locked: meta.locked ?? lockedByDefault[kind], lang: meta.lang ?? site.lang, Content: mod.default } as Entry<K>;
 }
 
 /** All published entries of a kind, newest first. */

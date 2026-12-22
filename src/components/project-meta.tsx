@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
 import { formatDate } from "@/components/entry-list";
+import { LangLabel } from "@/components/lang-label";
 import type { Entry, ProjectMeta } from "@/lib/content";
 
 const linkLabels: Record<keyof NonNullable<ProjectMeta["links"]>, string> = { repo: "Repo", demo: "Live demo" };
@@ -48,7 +49,7 @@ function Cover({ cover, className }: { cover: NonNullable<ProjectMeta["cover"]>;
 export function ProjectCards({ projects }: { projects: Entry<"projects">[] }) {
   return (
     <ul className="grid gap-6 sm:grid-cols-2">
-      {projects.map(({ slug, meta }) => (
+      {projects.map(({ slug, meta, lang }) => (
         <li
           key={slug}
           className="relative flex flex-col overflow-hidden rounded-lg border border-foreground/10 transition-colors hover:border-foreground/30"
@@ -65,6 +66,7 @@ export function ProjectCards({ projects }: { projects: Entry<"projects">[] }) {
               >
                 {meta.title}
               </Link>
+              <LangLabel lang={lang} />
               {meta.role && <p className="text-sm text-muted">{meta.role}</p>}
             </div>
             {meta.summary && <p className="text-muted">{meta.summary}</p>}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { codeStatus, hashCode, isUnlocked, type CodeStatus } from "@/lib/access";
 import type { Kind } from "@/lib/content";
+import { site } from "@/lib/site";
 
 const STORAGE_KEY = "eora:codes";
 
@@ -97,6 +98,8 @@ function NoAccess({ kind }: { kind: Kind }) {
   return (
     <dialog
       ref={dialog}
+      // The notice renders inside the entry's body, which may be in another language.
+      lang={site.lang}
       aria-labelledby={messageId}
       // Escape goes back too: the body stays hidden, so a closed dialog would leave an empty page.
       // Preventing the close is not enough: Chrome ignores that until the visitor has interacted with the page.

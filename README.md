@@ -91,6 +91,23 @@ export const meta = {
 
 The build fails and names the file if a field has the wrong type, a link is not an `http` or `https` URL, or the cover file is missing.
 
+## Language
+
+The site is in English. To mark a post or project whose body is in Finnish, set `lang: "fi"` in its `meta`:
+
+```js
+export const meta = {
+  title: "A post",
+  date: "2026-12-10",
+  summary: "One line.",
+  lang: "fi",
+};
+```
+
+`lang` takes `"en"` or `"fi"`, and an entry without it is English. The entry's page marks its body with that language, so screen readers and browsers treat the text as Finnish. The title, the summary and the rest of the page stay marked as English. The lists show a small **FI** label after the title of each entry that is not in English.
+
+The build fails and names the file if `lang` has another value. To add a language, add its code and English name to `langs` in `src/lib/lang.ts`.
+
 ## Issues
 
 Every issue starts from one of four forms: Feature, Bug, Critical fix or Content. Each form sets its own label and title prefix.
