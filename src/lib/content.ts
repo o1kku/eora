@@ -15,6 +15,8 @@ export type Meta = {
   draft?: boolean;
   /** Whether the body needs an access code; overrides the kind's default in `lockedByDefault`. */
   locked?: boolean;
+  /** Topics in lowercase kebab case, such as "web". Public even when the entry is locked. */
+  tags?: string[];
 };
 
 /** A project's `meta`: the shared fields, plus optional facts that its card and page header show. */
@@ -65,6 +67,9 @@ function isIsoDate(s: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(t) && new Date(t).toISOString().slice(0, 10) === s;
 }
 
+/** Lowercase letters and digits in words joined by single hyphens, so a tag is safe as a URL segment. */
+const isTag = (v: unknown) => typeof v === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v);
+
 function parseMeta(raw: unknown, file: string): Meta {
   const fail = (why: string): never => {
     throw new Error(`${file}: ${why}. Each file must start with \`export const meta = { title, date, summary }\`.`);
@@ -76,6 +81,10 @@ function parseMeta(raw: unknown, file: string): Meta {
   if (typeof m.date !== "string" || !isIsoDate(m.date)) fail("`meta.date` must be a real date in YYYY-MM-DD form");
   if (m.draft !== undefined && typeof m.draft !== "boolean") fail("`meta.draft` must be a boolean");
   if (m.locked !== undefined && typeof m.locked !== "boolean") fail("`meta.locked` must be a boolean");
+  if (m.tags !== undefined && !(Array.isArray(m.tags) && m.tags.length && m.tags.every(isTag)))
+    fail('`meta.tags` must be a non-empty list of lowercase kebab-case tags, such as ["web", "game-dev"]');
+  const repeated = (m.tags as string[] | undefined)?.find((tag, i, tags) => tags.indexOf(tag) !== i);
+  if (repeated) fail(`\`meta.tags\` lists "${repeated}" more than once`);
   return m as Meta;
 }
 
