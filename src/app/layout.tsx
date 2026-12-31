@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AccessCodeDialog, RedeemCode } from "@/components/access-gate";
 import { SiteNav } from "@/components/site-nav";
+import { ThemePicker } from "@/components/theme-picker";
 import { site } from "@/lib/site";
+import { themeScript } from "@/lib/theme";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -29,7 +31,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      // themeScript adds data-theme to <html> before React hydrates it.
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="flex min-h-full flex-col bg-background font-sans text-foreground">
         <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-6 py-10 sm:py-16">
           <SiteNav />
@@ -49,7 +56,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 ))}
               </ul>
             </div>
-            <AccessCodeDialog />
+            <div className="flex flex-col items-start gap-3 sm:items-end">
+              <ThemePicker />
+              <AccessCodeDialog />
+            </div>
           </div>
         </footer>
         <RedeemCode />
