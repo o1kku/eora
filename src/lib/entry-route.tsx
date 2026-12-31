@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AccessGate } from "@/components/access-gate";
-import { formatDate } from "@/components/entry-list";
+import { Dateline, formatDate } from "@/components/entry-list";
 import { EntryPager } from "@/components/entry-pager";
 import { ProjectFacts } from "@/components/project-meta";
 import { TableOfContents } from "@/components/table-of-contents";
@@ -40,7 +40,7 @@ export function entryRoute(kind: Kind) {
   async function Page({ params }: Props) {
     const entry = await get(kind, (await params).slug);
     if (!entry) notFound();
-    const { slug, meta, locked, Content, headings } = entry;
+    const { slug, meta, locked, Content, headings, readingMinutes } = entry;
     // The table of contents names the body's sections, so it is part of the body: a locked entry shows it only with access.
     const body = (
       <>
@@ -54,9 +54,9 @@ export function entryRoute(kind: Kind) {
         <article>
           <header className="mb-10">
             <h1 className="text-3xl font-semibold tracking-tight">{meta.title}</h1>
-            <time dateTime={meta.date} className="mt-2 block text-sm text-muted tabular-nums">
-              {formatDate(meta.date)}
-            </time>
+            <div className="mt-2">
+              <Dateline date={meta.date} readingMinutes={readingMinutes} />
+            </div>
             {entry.kind === "projects" && <ProjectFacts meta={entry.meta} />}
           </header>
           <div className="prose prose-stone max-w-none dark:prose-invert prose-a:text-accent prose-code:before:content-none prose-code:after:content-none prose-headings:scroll-mt-20">

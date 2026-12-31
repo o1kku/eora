@@ -7,7 +7,7 @@ export function formatDate(iso: string): string {
   return dateFormat.format(new Date(iso));
 }
 
-/** The line above an entry's title in a list: its date and how long it takes to read. */
+/** An entry's date and how long it takes to read, shown above its title in a list and below it on its page. */
 export function Dateline({ date, readingMinutes }: { date: string; readingMinutes: number }) {
   return (
     <p className="text-sm text-muted tabular-nums">

@@ -23,6 +23,16 @@ for (const { list, title, time } of readingTimes) {
   });
 }
 
+for (const { path, date, time } of [
+  { path: "/writing/hello", date: "4 Dec 2026", time: "2 min read" },
+  { path: "/projects/example", date: "10 Dec 2026", time: "1 min read" },
+]) {
+  test(`${path} shows its reading time after its date, without a code`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole("article").getByText(`${date} · ${time}`, { exact: true })).toBeVisible();
+  });
+}
+
 const contents = (page: Page) => page.getByRole("navigation", { name: "Contents" });
 
 test("a post with three or more sections opens with a table of contents whose links jump to them", async ({ page }) => {
