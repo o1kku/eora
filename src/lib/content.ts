@@ -3,6 +3,7 @@ import { readdir } from "node:fs/promises";
 import path from "node:path";
 import type { MDXContent } from "mdx/types";
 import { codes, type Code } from "@/content/access";
+import { filterFields, filterGroups, type FilterField, type FilterMeta } from "@/lib/project-filters";
 
 export type Kind = "writing" | "projects";
 
@@ -17,10 +18,9 @@ export type Meta = {
   locked?: boolean;
 };
 
-/** A project's `meta`: the shared fields, plus optional facts that its card and page header show. */
-export type ProjectMeta = Meta & {
+/** A project's `meta`: the shared fields, the fields that /projects filters by, and optional facts that its card and page header show. */
+export type ProjectMeta = Meta & FilterMeta & {
   role?: string;
-  stack?: string[];
   /** The year the project was made. `date` is the day its page went up, which can be years later. */
   year?: number;
   /** Absolute http(s) URLs. */
@@ -95,15 +95,35 @@ function isPublicFile(v: unknown): boolean {
   return statSync(path.join(PUBLIC_DIR, v), { throwIfNoEntry: false })?.isFile() ?? false;
 }
 
+/** What is wrong with a filter field's value, or undefined if the field is left out or the registry allows it. */
+function filterProblem(field: FilterField, value: unknown): string | undefined {
+  if (value === undefined) return;
+  const groups = filterGroups.filter((g) => g.field === field);
+  const options = groups.flatMap((g) => g.options);
+  const allowed = `Allowed values: ${options.join(", ")}`;
+  const { one } = groups[0];
+  if (one ? Array.isArray(value) : !Array.isArray(value) || !value.length)
+    return `must be ${one ? "one value, not a list" : "a non-empty list"}. ${allowed}`;
+  const values: unknown[] = [value].flat();
+  for (const v of values) {
+    if (typeof v !== "string" || !options.includes(v))
+      return `has "${v}", which is not a filter option. Fix the spelling or add it to src/lib/project-filters.ts. ${allowed}`;
+  }
+  if (new Set(values).size < values.length) return "has the same value twice";
+}
+
 function parseProjectMeta(raw: unknown, file: string): ProjectMeta {
   const meta = parseMeta(raw, file);
   function fail(why: string): never {
     throw new Error(`${file}: ${why}.`);
   }
-  const { role, stack, year, links, cover } = raw as Record<string, unknown>;
+  const fields = raw as Record<string, unknown>;
+  for (const field of filterFields) {
+    const problem = filterProblem(field, fields[field]);
+    if (problem) fail(`\`meta.${field}\` ${problem}`);
+  }
+  const { role, year, links, cover } = fields;
   if (role !== undefined && (typeof role !== "string" || !role)) fail("`meta.role` must be a non-empty string");
-  if (stack !== undefined && !(Array.isArray(stack) && stack.length && stack.every((s) => typeof s === "string" && s)))
-    fail("`meta.stack` must be a non-empty list of non-empty strings");
   if (year !== undefined && !(typeof year === "number" && Number.isInteger(year) && year >= 1000 && year <= 9999))
     fail("`meta.year` must be a four-digit year, such as 2024");
   if (links !== undefined) {

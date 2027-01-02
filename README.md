@@ -91,6 +91,37 @@ export const meta = {
 
 The build fails and names the file if a field has the wrong type, a link is not an `http` or `https` URL, or the cover file is missing.
 
+## Project filters
+
+Visitors filter the projects on `/projects` by these fields of a project's `meta`. Each one is optional. Leave out a field when you don't know its value.
+
+```js
+export const meta = {
+  title: "A project",
+  date: "2026-12-10",
+  summary: "One line.",
+  type: ["Web", "Database"],
+  madeFor: ["Course"],
+  stack: ["Python", "PostgreSQL"],
+  team: "Group",
+  ai: "Some AI",
+};
+```
+
+- `type` is a list of what the project is, such as `Web`, `Game` or `Hardware`.
+- `madeFor` is a list of what you made it for, such as `Course` or `Hackathon`.
+- `stack` is a list of the languages, frameworks, databases, hardware and tools that it uses.
+- `team` is one value: `Solo` or `Group`.
+- `ai` is one value for how much of the work AI did: `No AI`, `Some AI` or `Heavy AI (over 50%)`.
+
+`src/lib/project-filters.ts` lists every option. The text of an option is the value you write in `meta` and the label on the page, so copy it exactly. The page shows every option, even when no project has it yet.
+
+Most new projects need no new option. Add one to that file only when a project uses something the list doesn't have, such as a rare language. The types, the build check and the page all read the same list.
+
+The build fails and names the file if a value is not in the list, a list is empty, or a list has the same value twice. The error shows the allowed values.
+
+Writings have no filters.
+
 ## Issues
 
 Every issue starts from one of four forms: Feature, Bug, Critical fix or Content. Each form sets its own label and title prefix.
