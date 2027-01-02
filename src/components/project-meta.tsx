@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
-import { formatDate } from "@/components/entry-list";
+import { LockIcon } from "@/components/access-gate";
+import { Dateline } from "@/components/entry-list";
 import type { Entry, ProjectMeta } from "@/lib/content";
 
 const linkLabels: Record<keyof NonNullable<ProjectMeta["links"]>, string> = { repo: "Repo", demo: "Live demo" };
@@ -48,7 +49,7 @@ function Cover({ cover, className }: { cover: NonNullable<ProjectMeta["cover"]>;
 export function ProjectCards({ projects }: { projects: Entry<"projects">[] }) {
   return (
     <ul className="grid gap-6 sm:grid-cols-2">
-      {projects.map(({ slug, meta }) => (
+      {projects.map(({ kind, slug, meta, locked, readingMinutes }) => (
         <li
           key={slug}
           className="relative flex flex-col overflow-hidden rounded-lg border border-foreground/10 transition-colors hover:border-foreground/30"
@@ -56,15 +57,14 @@ export function ProjectCards({ projects }: { projects: Entry<"projects">[] }) {
           {meta.cover && <Cover cover={meta.cover} className="border-b border-foreground/10" />}
           <div className="flex flex-1 flex-col gap-3 p-5">
             <div>
-              <time dateTime={meta.date} className="block text-sm text-muted tabular-nums">
-                {formatDate(meta.date)}
-              </time>
+              <Dateline date={meta.date} readingMinutes={readingMinutes} />
               <Link
                 href={`/projects/${slug}`}
                 className="text-lg font-medium underline-offset-4 after:absolute after:inset-0 hover:text-accent hover:underline"
               >
                 {meta.title}
               </Link>
+              {locked && <LockIcon kind={kind} slug={slug} />}
               {meta.role && <p className="text-sm text-muted">{meta.role}</p>}
             </div>
             {meta.summary && <p className="text-muted">{meta.summary}</p>}

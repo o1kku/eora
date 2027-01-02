@@ -36,6 +36,7 @@ export function SiteNav() {
 
   return (
     <nav
+      aria-label="Site"
       data-scrolled={scrolled || undefined}
       className={`sticky top-0 z-10 mb-8 flex gap-6 py-4 sm:gap-8 ${background} after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:opacity-0 after:transition-opacity data-scrolled:after:opacity-7 ${shadow}`}
     >
