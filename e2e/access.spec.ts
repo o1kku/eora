@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { codes, type Code } from "../src/content/access";
 
 // Plaintext of the e2e codes in src/content/access.ts. Anyone can read them here,
 // so they grant only the example project and the hello post.
@@ -114,6 +115,35 @@ test("a code typed in the footer form lists exactly the entries it opened, which
   await expect(page).toHaveURL("/projects/example");
   await expect(unlocked(page)).toBeHidden();
   await expect(exampleBody(page)).toBeVisible();
+});
+
+// The repo has only the hash of a code that grants a whole kind, so put the hashes where the browser keeps them.
+async function holdCodes(page: Page, hashes: string[]) {
+  await page.addInitScript((stored) => localStorage.setItem("eora:codes", stored), JSON.stringify(hashes));
+}
+function hashGranting(grants: Code["grants"]) {
+  const code = (codes as Code[]).find((c) => !c.expires && JSON.stringify(c.grants) === JSON.stringify(grants));
+  if (!code) throw new Error(`no code grants ${JSON.stringify(grants)}`);
+  return code.hash;
+}
+
+test("a code for a whole kind shows one link to its list, beside the single entries of another code", async ({ page }) => {
+  await holdCodes(page, [hashGranting({ projects: "all" }), hashGranting({ projects: ["example"] }), hashGranting({ writing: ["hello"] })]);
+  await page.goto("/");
+  await openFooterDialog(page);
+  await expect(unlocked(page).getByRole("link")).toHaveText(["All projects", "Hello"]);
+
+  await unlocked(page).getByRole("link", { name: "All projects" }).click();
+  await expect(page).toHaveURL("/projects");
+  await expect(unlocked(page)).toBeHidden();
+});
+
+test("codes for both kinds show All projects and All writings", async ({ page }) => {
+  await holdCodes(page, [hashGranting({ projects: "all" }), hashGranting({ writing: "all" })]);
+  await page.goto("/");
+  await openFooterDialog(page);
+  await expect(unlocked(page).getByRole("link")).toHaveText(["All projects", "All writings"]);
+  await expect(unlocked(page).getByRole("link", { name: "All writings" })).toHaveAttribute("href", "/writing");
 });
 
 test("forgetting the code locks the page again, also after a reload", async ({ page }) => {

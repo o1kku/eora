@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
-import { codeStatus, hashCode, isUnlocked, type CodeStatus } from "@/lib/access";
+import { codeStatus, granted, hashCode, isUnlocked, type CodeStatus } from "@/lib/access";
 import type { Kind } from "@/lib/content";
 import type { LockedEntry } from "@/lib/locked-entries";
 
@@ -172,6 +172,17 @@ const problems: Record<Exclude<CodeStatus, "valid">, string> = {
   expired: "That code has expired.",
 };
 
+const allOf: Record<Kind, string> = { projects: "All projects", writing: "All writings" };
+
+/** Links to what the codes open: one link to a kind's list when a code grants the whole kind, else one per entry. */
+function unlockedLinks(lockedEntries: readonly LockedEntry[], hashes: readonly string[]) {
+  return (Object.keys(allOf) as Kind[]).flatMap((kind) => {
+    const opened = lockedEntries.filter((e) => e.kind === kind && isUnlocked(e, hashes, today()));
+    if (opened.length > 0 && granted(kind, hashes, today()) === "all") return [{ href: `/${kind}`, label: allOf[kind] }];
+    return opened.map(({ slug, title }) => ({ href: `/${kind}/${slug}`, label: title }));
+  });
+}
+
 // Module-level, so React calls it when the element mounts and not again on every render.
 const focusOnMount = (el: HTMLElement | null) => el?.focus();
 
@@ -180,7 +191,7 @@ const primaryButton = "rounded-md bg-foreground px-3 py-1.5 font-medium text-bac
 
 /**
  * The "Have an access code?" button and the dialog where a visitor types a code.
- * Given the site's locked entries (the footer does), the dialog lists the ones the visitor's codes open,
+ * Given the site's locked entries (the footer does), the dialog lists what the visitor's codes open,
  * and lets them forget their codes.
  */
 export function AccessCodeDialog({ lockedEntries = [] }: { lockedEntries?: readonly LockedEntry[] }) {
@@ -191,7 +202,7 @@ export function AccessCodeDialog({ lockedEntries = [] }: { lockedEntries?: reado
   const [adding, setAdding] = useState(false);
   const hashes = useSyncExternalStore(subscribe, () => entered, () => null);
   const id = useId();
-  const opened = hashes === null ? [] : lockedEntries.filter((e) => isUnlocked(e, hashes, today()));
+  const links = hashes === null ? [] : unlockedLinks(lockedEntries, hashes);
   const held = hashes?.filter((h) => codeStatus(h, today()) === "valid").length ?? 0;
   const close = () => dialog.current?.close();
 
@@ -227,17 +238,17 @@ export function AccessCodeDialog({ lockedEntries = [] }: { lockedEntries?: reado
         onClose={reset}
         className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-lg border border-muted/30 bg-background p-6 text-foreground shadow-lg backdrop:bg-black/50"
       >
-        {opened.length > 0 && !adding ? (
+        {links.length > 0 && !adding ? (
           <>
             {/* Focused when it replaces the form, so focus stays in the dialog and a screen reader reads the new view. */}
             <h2 id={`${id}-title`} ref={focusOnMount} tabIndex={-1} className="font-semibold tracking-tight focus:outline-none">
               Unlocked for you
             </h2>
             <ul className="mt-4 space-y-2">
-              {opened.map(({ kind, slug, title }) => (
-                <li key={`${kind}/${slug}`}>
-                  <Link href={`/${kind}/${slug}`} onClick={close} className="font-medium text-accent underline underline-offset-4">
-                    {title}
+              {links.map(({ href, label }) => (
+                <li key={href}>
+                  <Link href={href} onClick={close} className="font-medium text-accent underline underline-offset-4">
+                    {label}
                   </Link>
                 </li>
               ))}
