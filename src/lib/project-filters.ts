@@ -61,3 +61,24 @@ export type FilterMeta = {
 
 export const filterGroups = filterCategories.flatMap((c): readonly FilterGroup[] => c.groups);
 export const filterFields = [...new Set(filterGroups.map((g) => g.field))];
+
+/** The values a project has in each filter field. */
+export type FilterValues = Record<FilterField, string[]>;
+
+export function filterValues(meta: FilterMeta): FilterValues {
+  return Object.fromEntries(filterFields.map((f) => [f, [meta[f] ?? []].flat()])) as FilterValues;
+}
+
+/** The group's options that a URL query selects. A query value that is not an option is ignored. */
+export function selectedOptions(group: FilterGroup, query: URLSearchParams): string[] {
+  const values = query.getAll(group.field);
+  return group.options.filter((o) => values.includes(o));
+}
+
+/** Whether a project has, in every group with a selection, at least one of the selected options. `except` skips one group. */
+export function matches(project: FilterValues, query: URLSearchParams, except?: FilterGroup): boolean {
+  return filterGroups.every((group) => {
+    const wanted = selectedOptions(group, query);
+    return group === except || !wanted.length || wanted.some((o) => project[group.field].includes(o));
+  });
+}

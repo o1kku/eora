@@ -114,7 +114,7 @@ export const meta = {
 - `team` is one value: `Solo` or `Group`.
 - `ai` is one value for how much of the work AI did: `No AI`, `Some AI` or `Heavy AI (over 50%)`.
 
-`src/lib/project-filters.ts` lists every option. The text of an option is the value you write in `meta` and the label on the page, so copy it exactly. The page shows every option, even when no project has it yet.
+`src/lib/project-filters.ts` lists every option. The text of an option is the value you write in `meta` and the label on the page, so copy it exactly. The page shows every option, even when no project has it yet. The visitor's selection is in the URL, such as `/projects?type=Web`, so a filtered list can be shared.
 
 Most new projects need no new option. Add one to that file only when a project uses something the list doesn't have, such as a rare language. The types, the build check and the page all read the same list.
 
