@@ -48,7 +48,7 @@ test("two filters of one group show projects with either, and filters of two gro
 
 test("a filter that no project has says so, and Clear filters brings the list back", async ({ page }) => {
   await page.goto("/projects?from=elsewhere");
-  await panel(page).getByRole("button", { name: /^Show \d+ more$/ }).first().click();
+  await panel(page).getByRole("button", { name: /^More filters/ }).first().click();
   const unused = panel(page).getByRole("checkbox", { name: / 0$/ }).first();
   await page.evaluate(() => window.scrollTo(0, 500)); // past the top of the list, where the message shows
   await unused.click();
@@ -61,23 +61,32 @@ test("a filter that no project has says so, and Clear filters brings the list ba
   await expect(page).toHaveURL("/projects?from=elsewhere");
 });
 
+const toggle = (page: Page, category: string, name: "More" | "Fewer") =>
+  panel(page).getByRole("button", { name: `${name} filters for ${category}`, exact: true });
 const counts = async (group: Locator) => (await group.locator("label").allInnerTexts()).map((t) => Number(t.match(/\d+$/)![0]));
 
-test("each group shows the options that projects have, most projects first, and the rest behind Show more", async ({ page }) => {
+test("the panel starts with the main groups and the options that projects have, most projects first", async ({ page }) => {
   await page.goto("/projects");
-  for (const group of await panel(page).getByRole("group").all()) {
-    const before = await counts(group);
-    expect(before).not.toContain(0);
-    expect(before).toEqual(before.toSorted((a, b) => b - a));
-
-    const more = group.getByRole("button", { name: /^Show \d+ more$/ });
-    if (!(await more.count())) continue;
-    const hidden = Number((await more.innerText()).match(/\d+/)![0]);
-    await more.click();
-    expect(await counts(group)).toEqual([...before, ...Array(hidden).fill(0)]);
-    await group.getByRole("button", { name: "Show less" }).click();
-    expect(await counts(group)).toEqual(before);
+  const groups = panel(page).getByRole("group");
+  await expect(groups.locator("legend")).toHaveText(["Kind", "Languages", "Frameworks and libraries", "Databases", "Team"]);
+  for (const group of await groups.all()) {
+    const shown = await counts(group);
+    expect(shown).not.toContain(0);
+    expect(shown).toEqual(shown.toSorted((a, b) => b - a));
   }
+});
+
+test("More filters shows a category's other groups and options, and Fewer filters hides them again", async ({ page }) => {
+  await page.goto("/projects");
+  const legends = panel(page).getByRole("group").locator("legend");
+  const before = await legends.allInnerTexts();
+  await toggle(page, "Tech stack", "More").click();
+  await expect(legends).toHaveText(["Kind", "Languages", "Frameworks and libraries", "Databases", "Hardware", "Tools and platforms", "Team"]);
+  await expect(option(page, "Databases", "Redis")).toBeVisible();
+
+  await toggle(page, "Tech stack", "Fewer").click();
+  await expect(legends).toHaveText(before);
+  await expect(option(page, "Databases", "Redis")).toHaveCount(0);
 });
 
 test("filtering keeps the options and their order, also those left with no projects", async ({ page }) => {
@@ -89,7 +98,10 @@ test("filtering keeps the options and their order, also those left with no proje
   expect(await names()).toEqual(before);
 });
 
-test("a URL that selects an option no project has shows that option ticked", async ({ page }) => {
+test("a URL that selects a hidden option or group shows it ticked", async ({ page }) => {
+  await page.goto("/projects?ai=Some+AI");
+  await expect(option(page, "AI use", "Some AI")).toBeChecked();
+
   await page.goto("/projects?stack=Redis");
   await expect(option(page, "Databases", "Redis")).toBeChecked();
   await expect(page.getByText("No projects match these filters.")).toBeVisible();

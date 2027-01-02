@@ -65,7 +65,7 @@ function View({ projects, query }: Props & { query: URLSearchParams }) {
       <section
         aria-label="Filters"
         onChange={showListTop}
-        className="mb-6 xl:sticky xl:top-20 xl:mb-0 xl:flex xl:max-h-[calc(100dvh-6rem)] xl:w-64 xl:shrink-0 xl:flex-col xl:self-start"
+        className="mb-6 xl:sticky xl:top-20 xl:-mt-19 xl:mb-0 xl:flex xl:max-h-[calc(100dvh-6rem)] xl:w-64 xl:shrink-0 xl:flex-col xl:self-start"
       >
         <div className="flex min-h-8 items-center gap-4 text-sm">
           <button
@@ -93,14 +93,9 @@ function View({ projects, query }: Props & { query: URLSearchParams }) {
             </button>
           )}
         </div>
-        <div id={panelId} className={`${open ? "" : "hidden"} space-y-6 pt-4 xl:-mx-1 xl:block xl:overflow-y-auto xl:px-1 xl:pb-1`}>
+        <div id={panelId} className={`${open ? "" : "hidden"} space-y-6 pt-4 xl:-mx-1 xl:block xl:space-y-4 xl:pt-2 xl:overflow-y-auto xl:px-1 xl:pb-1`}>
           {filterCategories.map(({ label, groups }) => (
-            <div key={label} className="space-y-3">
-              <h2 className="font-semibold tracking-tight">{label}</h2>
-              {groups.map((group) => (
-                <Options key={group.label} group={group} projects={projects} query={query} />
-              ))}
-            </div>
+            <Category key={label} label={label} groups={groups} projects={projects} query={query} />
           ))}
         </div>
       </section>
@@ -122,23 +117,53 @@ function View({ projects, query }: Props & { query: URLSearchParams }) {
 }
 
 /**
- * One group's options as toggles, each with the number of projects it gives under the other groups' selection.
- * Which options show, and their order, depend on all projects, so the panel keeps its layout while the visitor filters.
+ * A category's groups. More filters shows its extra groups and the options that no project has.
+ * What shows, and its order, depend on all projects, so the panel keeps its layout while the visitor filters.
  */
-function Options({ group, projects, query }: Props & { group: FilterGroup; query: URLSearchParams }) {
+function Category({ label, groups, projects, query }: Props & { label: string; groups: readonly FilterGroup[]; query: URLSearchParams }) {
   const [expanded, setExpanded] = useState(false);
-  const optionsId = useId();
+  const id = useId();
+  const shown = groups.flatMap((group) => {
+    const selected = selectedOptions(group, query);
+    const total = (option: string) => projects.filter((p) => p.values[group.field].includes(option)).length;
+    const options = group.options
+      .toSorted((a, b) => total(b) - total(a))
+      .filter((o) => expanded || total(o) > 0 || selected.includes(o));
+    return expanded || (options.length && (!group.extra || selected.length)) ? [{ group, options }] : [];
+  });
+  return (
+    <div className="space-y-3">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="font-semibold tracking-tight">{label}</h2>
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={id}
+          onClick={() => setExpanded(!expanded)}
+          className="py-1 text-xs text-accent underline-offset-4 hover:underline xl:py-0"
+        >
+          {expanded ? "Fewer filters" : "More filters"}
+          <span className="sr-only"> for {label}</span>
+        </button>
+      </div>
+      <div id={id} className="space-y-3">
+        {shown.map(({ group, options }) => (
+          <Options key={group.label} group={group} options={options} projects={projects} query={query} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Some of a group's options as toggles, each with the number of projects it gives under the other groups' selection. */
+function Options({ group, options, projects, query }: Props & { group: FilterGroup; options: string[]; query: URLSearchParams }) {
   const selected = selectedOptions(group, query);
-  const total = (option: string) => projects.filter((p) => p.values[group.field].includes(option)).length;
-  const sorted = group.options.toSorted((a, b) => total(b) - total(a));
-  const common = sorted.filter((o) => total(o) > 0 || selected.includes(o));
-  const more = sorted.length - common.length;
   const candidates = projects.filter((p) => matches(p.values, query, group));
   return (
     <fieldset>
       <legend className="mb-1.5 text-sm text-muted">{group.label}</legend>
-      <div id={optionsId} className="flex flex-wrap gap-1.5">
-        {(expanded ? sorted : common).map((option) => {
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((option) => {
           const count = candidates.filter((p) => p.values[group.field].includes(option)).length;
           return (
             <label
@@ -157,17 +182,6 @@ function Options({ group, projects, query }: Props & { group: FilterGroup; query
           );
         })}
       </div>
-      {more > 0 && (
-        <button
-          type="button"
-          aria-expanded={expanded}
-          aria-controls={optionsId}
-          onClick={() => setExpanded(!expanded)}
-          className="mt-1.5 py-1 text-xs text-accent underline-offset-4 hover:underline xl:py-0.5"
-        >
-          {expanded ? "Show less" : `Show ${more} more`}
-        </button>
-      )}
     </fieldset>
   );
 }

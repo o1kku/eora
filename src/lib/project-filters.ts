@@ -6,6 +6,8 @@ type Group = {
   options: readonly string[];
   /** The field holds one value instead of a list. */
   one?: true;
+  /** The panel shows the group only after More filters, or while one of its options is selected. */
+  extra?: true;
 };
 
 /** Every project filter, in the order the panel shows them. The `meta` types, their validation and the panel all come from this list. */
@@ -18,7 +20,7 @@ export const filterCategories = [
         label: "Kind",
         options: ["Web", "Mobile", "Desktop", "Command line", "Game", "Hardware", "Database", "Machine learning", "Data analysis", "Library"],
       },
-      { field: "madeFor", label: "Made for", options: ["Personal", "Course", "Hackathon", "Work", "Open source"] },
+      { field: "madeFor", label: "Made for", options: ["Personal", "Course", "Hackathon", "Work", "Open source"], extra: true },
     ],
   },
   {
@@ -35,15 +37,15 @@ export const filterCategories = [
         options: ["React", "Next.js", "Node.js", "Tailwind CSS", "MDX", "FastAPI", "Flask", "PyTorch", "Qt"],
       },
       { field: "stack", label: "Databases", options: ["PostgreSQL", "MySQL", "SQLite", "MongoDB", "Redis", "Supabase"] },
-      { field: "stack", label: "Hardware", options: ["Raspberry Pi", "Arduino", "ESP32", "KiCad"] },
-      { field: "stack", label: "Tools and platforms", options: ["Docker", "Cloudflare", "AWS", "Lovable"] },
+      { field: "stack", label: "Hardware", options: ["Raspberry Pi", "Arduino", "ESP32", "KiCad"], extra: true },
+      { field: "stack", label: "Tools and platforms", options: ["Docker", "Cloudflare", "AWS", "Lovable"], extra: true },
     ],
   },
   {
     label: "Developers",
     groups: [
       { field: "team", label: "Team", options: ["Solo", "Group"], one: true },
-      { field: "ai", label: "AI use", options: ["No AI", "Some AI", "Heavy AI (over 50%)"], one: true },
+      { field: "ai", label: "AI use", options: ["No AI", "Some AI", "Heavy AI (over 50%)"], one: true, extra: true },
     ],
   },
 ] as const satisfies readonly { label: string; groups: readonly Group[] }[];
