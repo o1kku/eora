@@ -1,6 +1,6 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
@@ -20,3 +20,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `.claude/hooks/guard-remote.sh` makes Claude Code ask before any push, PR create/merge or GitHub API write, however it is spelled; it is a local checkpoint, and the GitHub ruleset on `main` and `dev` is the real guard.
 - Run `npm run check` before claiming anything is done; the hook and CI run the same command.
 - After pushing a branch, run `BASE_URL=<Cloudflare preview URL> npm run test:e2e`, check the change there, and put the URL and the result in the PR as evidence.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
