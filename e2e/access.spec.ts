@@ -133,21 +133,23 @@ test("forgetting the code locks the page again, also after a reload", async ({ p
 // The item in the main list whose title links to `title`.
 const listed = (page: Page, title: string) =>
   page.getByRole("main").getByRole("listitem").filter({ has: page.getByRole("link", { name: title, exact: true }) });
-const lock = (item: Locator, name: "Locked" | "Unlocked") => item.getByRole("img", { name, exact: true });
+const lock = (item: Locator) => item.getByRole("img", { name: "Locked", exact: true });
 
-test("a locked entry carries a lock in the lists, which opens once the visitor's code unlocks it", async ({ page }) => {
+test("a locked entry carries a lock in the lists, which goes away once the visitor's code unlocks it", async ({ page }) => {
   await page.goto("/projects");
-  await expect(lock(listed(page, "Example project"), "Locked")).toBeVisible();
+  await expect(lock(listed(page, "Example project"))).toBeVisible();
   await page.goto("/writing");
-  await expect(lock(listed(page, "Hello"), "Locked")).toBeVisible();
+  await expect(lock(listed(page, "Hello"))).toBeVisible();
 
   await page.goto(`/projects?code=${exampleCode}`);
-  await expect(lock(listed(page, "Example project"), "Unlocked")).toBeVisible();
-  // The front page lists both. The page renders every lock closed until it has read the visitor's codes,
-  // so the post's lock means something only once the project's lock has opened.
+  await expect(listed(page, "Example project")).toBeVisible();
+  await expect(listed(page, "Example project").getByRole("img", { name: /lock/i })).toHaveCount(0);
+  // The front page lists both. The page renders every lock until it has read the visitor's codes,
+  // so the post's lock means something only once the project's lock has gone.
   await page.goto("/");
-  await expect(lock(listed(page, "Example project"), "Unlocked")).toBeVisible();
-  await expect(lock(listed(page, "Hello"), "Locked")).toBeVisible();
+  await expect(listed(page, "Example project")).toBeVisible();
+  await expect(lock(listed(page, "Example project"))).toHaveCount(0);
+  await expect(lock(listed(page, "Hello"))).toBeVisible();
 });
 
 test("a code typed in the no-access dialog unlocks the page in place and keeps it unlocked", async ({ page }) => {
