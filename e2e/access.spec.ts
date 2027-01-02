@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { codes, type Code } from "../src/content/access";
 
 // Plaintext of the e2e codes in src/content/access.ts. Anyone can read them here,
 // so they grant only the example project and the hello post.
@@ -82,22 +83,103 @@ async function typeCode(page: Page, scope: Locator, code: string) {
   return dialog;
 }
 
-test("a code typed in the footer form unlocks pages", async ({ page }) => {
-  await page.goto("/");
-  const footer = page.getByRole("contentinfo");
-  const dialog = page.getByRole("dialog", { name: "Enter an access code" });
-  // No notice to wait for here: retry the click until React has hydrated the button.
+// The footer's code dialog: its name is "Enter an access code" while it shows the form,
+// and "Unlocked for you" while it lists what the visitor's codes open.
+const codeForm = (page: Page) => page.getByRole("dialog", { name: "Enter an access code" });
+const unlocked = (page: Page) => page.getByRole("dialog", { name: "Unlocked for you" });
+
+// No notice to wait for on a page the visitor can read: retry the click until React has hydrated the button.
+async function openFooterDialog(page: Page) {
   await expect(async () => {
-    await footer.getByRole("button", { name: "Have an access code?" }).click();
-    await expect(dialog).toBeVisible({ timeout: 500 });
+    await page.getByRole("contentinfo").getByRole("button", { name: "Have an access code?" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible({ timeout: 500 });
   }).toPass();
-  await expect(footer.getByRole("button", { name: "Have an access code?" })).toHaveCSS("cursor", "pointer");
-  await expect(dialog.getByRole("button", { name: "Unlock" })).toHaveCSS("cursor", "pointer");
-  await dialog.getByLabel("Access code").fill(exampleCode);
-  await dialog.getByRole("button", { name: "Unlock" }).click();
-  await expect(dialog).toBeHidden();
-  await page.goto("/projects/example");
+}
+
+test("a code typed in the footer form lists exactly the entries it opened, which link to their pages", async ({ page }) => {
+  await page.goto("/");
+  await openFooterDialog(page);
+  await expect(page.getByRole("contentinfo").getByRole("button", { name: "Have an access code?" })).toHaveCSS("cursor", "pointer");
+  await expect(codeForm(page).getByRole("button", { name: "Unlock" })).toHaveCSS("cursor", "pointer");
+  await codeForm(page).getByLabel("Access code").fill(exampleCode);
+  await codeForm(page).getByRole("button", { name: "Unlock" }).click();
+  await expect(unlocked(page).getByRole("link")).toHaveText(["Example project"]);
+  await expect(unlocked(page)).not.toContainText("e2e"); // a code's note is for the owner only
+
+  await unlocked(page).getByRole("button", { name: "Add a code" }).click();
+  await codeForm(page).getByLabel("Access code").fill(writingCode);
+  await codeForm(page).getByRole("button", { name: "Unlock" }).click();
+  await expect(unlocked(page).getByRole("link")).toHaveText(["Example project", "Hello"]);
+
+  await unlocked(page).getByRole("link", { name: "Example project" }).click();
+  await expect(page).toHaveURL("/projects/example");
+  await expect(unlocked(page)).toBeHidden();
   await expect(exampleBody(page)).toBeVisible();
+});
+
+// The repo has only the hash of a code that grants a whole kind, so put the hashes where the browser keeps them.
+async function holdCodes(page: Page, hashes: string[]) {
+  await page.addInitScript((stored) => localStorage.setItem("eora:codes", stored), JSON.stringify(hashes));
+}
+function hashGranting(grants: Code["grants"]) {
+  const code = (codes as Code[]).find((c) => !c.expires && JSON.stringify(c.grants) === JSON.stringify(grants));
+  if (!code) throw new Error(`no code grants ${JSON.stringify(grants)}`);
+  return code.hash;
+}
+
+test("a code for a whole kind shows one link to its list, beside the single entries of another code", async ({ page }) => {
+  await holdCodes(page, [hashGranting({ projects: "all" }), hashGranting({ projects: ["example"] }), hashGranting({ writing: ["hello"] })]);
+  await page.goto("/");
+  await openFooterDialog(page);
+  await expect(unlocked(page).getByRole("link")).toHaveText(["All projects", "Hello"]);
+
+  await unlocked(page).getByRole("link", { name: "All projects" }).click();
+  await expect(page).toHaveURL("/projects");
+  await expect(unlocked(page)).toBeHidden();
+});
+
+test("codes for both kinds show All projects and All writings", async ({ page }) => {
+  await holdCodes(page, [hashGranting({ projects: "all" }), hashGranting({ writing: "all" })]);
+  await page.goto("/");
+  await openFooterDialog(page);
+  await expect(unlocked(page).getByRole("link")).toHaveText(["All projects", "All writings"]);
+  await expect(unlocked(page).getByRole("link", { name: "All writings" })).toHaveAttribute("href", "/writing");
+});
+
+test("forgetting the code locks the page again, also after a reload", async ({ page }) => {
+  await page.goto(`/projects/example?code=${exampleCode}`);
+  await expect(exampleBody(page)).toBeVisible();
+  await openFooterDialog(page);
+  await unlocked(page).getByRole("button", { name: "Forget code" }).click();
+  await expect(unlocked(page)).toBeHidden();
+  await expectNotice(page);
+  await expect(exampleBody(page)).toHaveCount(0);
+
+  await page.reload();
+  await expectNotice(page);
+  await expect(exampleBody(page)).toHaveCount(0);
+});
+
+// The item in the main list whose title links to `title`.
+const listed = (page: Page, title: string) =>
+  page.getByRole("main").getByRole("listitem").filter({ has: page.getByRole("link", { name: title, exact: true }) });
+const lock = (item: Locator) => item.getByRole("img", { name: "Locked", exact: true });
+
+test("a locked entry carries a lock in the lists, which goes away once the visitor's code unlocks it", async ({ page }) => {
+  await page.goto("/projects");
+  await expect(lock(listed(page, "Example project"))).toBeVisible();
+  await page.goto("/writing");
+  await expect(lock(listed(page, "Hello"))).toBeVisible();
+
+  await page.goto(`/projects?code=${exampleCode}`);
+  await expect(listed(page, "Example project")).toBeVisible();
+  await expect(listed(page, "Example project").getByRole("img", { name: /lock/i })).toHaveCount(0);
+  // The front page lists both. The page renders every lock until it has read the visitor's codes,
+  // so the post's lock means something only once the project's lock has gone.
+  await page.goto("/");
+  await expect(listed(page, "Example project")).toBeVisible();
+  await expect(lock(listed(page, "Example project"))).toHaveCount(0);
+  await expect(lock(listed(page, "Hello"))).toBeVisible();
 });
 
 test("a code typed in the no-access dialog unlocks the page in place and keeps it unlocked", async ({ page }) => {

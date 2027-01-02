@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { AccessCodeDialog, RedeemCode } from "@/components/access-gate";
 import { SiteNav } from "@/components/site-nav";
 import { ThemePicker } from "@/components/theme-picker";
+import { lockedEntries } from "@/lib/locked-entries";
 import { site } from "@/lib/site";
 import { themeScript } from "@/lib/theme";
 import "./globals.css";
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
@@ -58,7 +59,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
             <div className="flex flex-col items-start gap-3 sm:items-end">
               <ThemePicker />
-              <AccessCodeDialog />
+              <AccessCodeDialog lockedEntries={await lockedEntries()} />
             </div>
           </div>
         </footer>

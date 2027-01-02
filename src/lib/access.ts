@@ -19,16 +19,18 @@ export function codeStatus(hash: string, today: string): CodeStatus {
   return works(code.expires, today) ? "valid" : "expired";
 }
 
+/** What the entered code hashes unlock of a kind on `today` (YYYY-MM-DD, UTC): every entry, or the entries with these slugs. */
+export function granted(kind: Kind, entered: readonly string[], today: string): "all" | string[] {
+  const grants = codes
+    .filter(({ hash, expires }) => entered.includes(hash) && works(expires, today))
+    .map((code) => code.grants[kind] ?? []);
+  return grants.includes("all") ? "all" : grants.flat();
+}
+
 /** Whether any of the entered code hashes unlocks a locked entry on `today` (YYYY-MM-DD, UTC). */
 export function isUnlocked(entry: { kind: Kind; slug: string }, entered: readonly string[], today: string): boolean {
-  return codes.some(({ hash, grants, expires }) => {
-    const granted = grants[entry.kind];
-    return (
-      entered.includes(hash) &&
-      works(expires, today) &&
-      (granted === "all" || !!granted?.includes(entry.slug))
-    );
-  });
+  const slugs = granted(entry.kind, entered, today);
+  return slugs === "all" || slugs.includes(entry.slug);
 }
 
 function works(expires: string | undefined, today: string): boolean {
