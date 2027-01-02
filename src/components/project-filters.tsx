@@ -121,15 +121,24 @@ function View({ projects, query }: Props & { query: URLSearchParams }) {
   );
 }
 
-/** One group's options as toggles, each with the number of projects it gives under the other groups' selection. */
+/**
+ * One group's options as toggles, each with the number of projects it gives under the other groups' selection.
+ * Which options show, and their order, depend on all projects, so the panel keeps its layout while the visitor filters.
+ */
 function Options({ group, projects, query }: Props & { group: FilterGroup; query: URLSearchParams }) {
+  const [expanded, setExpanded] = useState(false);
+  const optionsId = useId();
   const selected = selectedOptions(group, query);
+  const total = (option: string) => projects.filter((p) => p.values[group.field].includes(option)).length;
+  const sorted = group.options.toSorted((a, b) => total(b) - total(a));
+  const common = sorted.filter((o) => total(o) > 0 || selected.includes(o));
+  const more = sorted.length - common.length;
   const candidates = projects.filter((p) => matches(p.values, query, group));
   return (
     <fieldset>
       <legend className="mb-1.5 text-sm text-muted">{group.label}</legend>
-      <div className="flex flex-wrap gap-1.5">
-        {group.options.map((option) => {
+      <div id={optionsId} className="flex flex-wrap gap-1.5">
+        {(expanded ? sorted : common).map((option) => {
           const count = candidates.filter((p) => p.values[group.field].includes(option)).length;
           return (
             <label
@@ -148,6 +157,17 @@ function Options({ group, projects, query }: Props & { group: FilterGroup; query
           );
         })}
       </div>
+      {more > 0 && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={optionsId}
+          onClick={() => setExpanded(!expanded)}
+          className="mt-1.5 py-1 text-xs text-accent underline-offset-4 hover:underline xl:py-0.5"
+        >
+          {expanded ? "Show less" : `Show ${more} more`}
+        </button>
+      )}
     </fieldset>
   );
 }

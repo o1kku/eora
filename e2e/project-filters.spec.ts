@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const panel = (page: Page) => page.getByRole("region", { name: "Filters" });
 // A checkbox's name is its option and the number of projects that option gives, such as "Web 3".
@@ -48,6 +48,7 @@ test("two filters of one group show projects with either, and filters of two gro
 
 test("a filter that no project has says so, and Clear filters brings the list back", async ({ page }) => {
   await page.goto("/projects?from=elsewhere");
+  await panel(page).getByRole("button", { name: /^Show \d+ more$/ }).first().click();
   const unused = panel(page).getByRole("checkbox", { name: / 0$/ }).first();
   await page.evaluate(() => window.scrollTo(0, 500)); // past the top of the list, where the message shows
   await unused.click();
@@ -58,6 +59,40 @@ test("a filter that no project has says so, and Clear filters brings the list ba
   await expect(card(page, web)).toBeVisible();
   await expect(unused).not.toBeChecked();
   await expect(page).toHaveURL("/projects?from=elsewhere");
+});
+
+const counts = async (group: Locator) => (await group.locator("label").allInnerTexts()).map((t) => Number(t.match(/\d+$/)![0]));
+
+test("each group shows the options that projects have, most projects first, and the rest behind Show more", async ({ page }) => {
+  await page.goto("/projects");
+  for (const group of await panel(page).getByRole("group").all()) {
+    const before = await counts(group);
+    expect(before).not.toContain(0);
+    expect(before).toEqual(before.toSorted((a, b) => b - a));
+
+    const more = group.getByRole("button", { name: /^Show \d+ more$/ });
+    if (!(await more.count())) continue;
+    const hidden = Number((await more.innerText()).match(/\d+/)![0]);
+    await more.click();
+    expect(await counts(group)).toEqual([...before, ...Array(hidden).fill(0)]);
+    await group.getByRole("button", { name: "Show less" }).click();
+    expect(await counts(group)).toEqual(before);
+  }
+});
+
+test("filtering keeps the options and their order, also those left with no projects", async ({ page }) => {
+  await page.goto("/projects");
+  const names = async () => (await panel(page).locator("label").allInnerTexts()).map((t) => t.replace(/\s*\d+$/, ""));
+  const before = await names();
+  await option(page, "Languages", "Python").click();
+  await expect(option(page, "Kind", "Web 0")).toBeVisible();
+  expect(await names()).toEqual(before);
+});
+
+test("a URL that selects an option no project has shows that option ticked", async ({ page }) => {
+  await page.goto("/projects?stack=Redis");
+  await expect(option(page, "Databases", "Redis")).toBeChecked();
+  await expect(page.getByText("No projects match these filters.")).toBeVisible();
 });
 
 test("a filtered URL opens filtered, and going back from a project keeps its filters", async ({ page }) => {
